@@ -1021,6 +1021,186 @@ export const ARTWORK_LIST: readonly ArtworkEntry[] = [
     "file": "/artwork/sparkles.webp"
   },
   {
+    "key": "christmas-tree",
+    "name": "Christmas Tree",
+    "emoji": "🎄",
+    "tags": [
+      "christmas",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/christmas-tree.webp"
+  },
+  {
+    "key": "santa-claus",
+    "name": "Santa",
+    "emoji": "🎅",
+    "tags": [
+      "christmas",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/santa-claus.webp"
+  },
+  {
+    "key": "snowman",
+    "name": "Snowman",
+    "emoji": "⛄",
+    "tags": [
+      "snow",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/snowman.webp"
+  },
+  {
+    "key": "snowflake",
+    "name": "Snowflake",
+    "emoji": "❄️",
+    "tags": [
+      "snow",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/snowflake.webp"
+  },
+  {
+    "key": "deer",
+    "name": "Reindeer",
+    "emoji": "🦌",
+    "tags": [
+      "christmas",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/deer.webp"
+  },
+  {
+    "key": "bell",
+    "name": "Jingle Bell",
+    "emoji": "🔔",
+    "tags": [
+      "christmas",
+      "ring",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/bell.webp"
+  },
+  {
+    "key": "ice-skate",
+    "name": "Ice Skate",
+    "emoji": "⛸️",
+    "tags": [
+      "ice",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/ice-skate.webp"
+  },
+  {
+    "key": "candy",
+    "name": "Candy",
+    "emoji": "🍬",
+    "tags": [
+      "sweet",
+      "treat",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/candy.webp"
+  },
+  {
+    "key": "sled",
+    "name": "Sled",
+    "emoji": "🛷",
+    "tags": [
+      "snow",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/sled.webp"
+  },
+  {
+    "key": "gloves",
+    "name": "Mittens",
+    "emoji": "🧤",
+    "tags": [
+      "snow",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/gloves.webp"
+  },
+  {
+    "key": "menorah",
+    "name": "Menorah",
+    "emoji": "🕎",
+    "tags": [
+      "hanukkah",
+      "candles",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/menorah.webp"
+  },
+  {
+    "key": "fireworks",
+    "name": "Fireworks",
+    "emoji": "🎆",
+    "tags": [
+      "new year",
+      "party",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/fireworks.webp"
+  },
+  {
     "key": "toothbrush",
     "name": "Toothbrush",
     "emoji": "🪥",

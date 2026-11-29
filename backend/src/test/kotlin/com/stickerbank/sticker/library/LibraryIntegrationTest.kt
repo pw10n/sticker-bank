@@ -56,8 +56,8 @@ class LibraryIntegrationTest {
     fun `list shows the starter set without the fallback`() {
         json(get("/api/parent/library/designs"))
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.activeCount").value(24))
-            .andExpect(jsonPath("$.designs.length()").value(24))
+            .andExpect(jsonPath("$.activeCount").value(36))
+            .andExpect(jsonPath("$.designs.length()").value(36))
             .andExpect(jsonPath("$.designs[?(@.name == 'Gold Star')]").isEmpty)
     }
 
@@ -69,7 +69,7 @@ class LibraryIntegrationTest {
         json(put("/api/parent/library/designs/${designId("Rocket")}/status"), """{"status":"RETIRED"}""")
         json(get("/api/parent/library/designs").param("status", "RETIRED"))
             .andExpect(jsonPath("$.designs.length()").value(1))
-            .andExpect(jsonPath("$.activeCount").value(23))
+            .andExpect(jsonPath("$.activeCount").value(35))
         json(get("/api/parent/library/designs").param("categoryId", categoryId("Space").toString()))
             .andExpect(jsonPath("$.designs.length()").value(6))
     }
@@ -95,10 +95,10 @@ class LibraryIntegrationTest {
         val id = designId("Rocket")
         json(put("/api/parent/library/designs/$id/status"), """{"status":"RETIRED"}""")
             .andExpect(jsonPath("$.status").value("RETIRED"))
-        json(get("/api/parent/library/designs")).andExpect(jsonPath("$.activeCount").value(23))
+        json(get("/api/parent/library/designs")).andExpect(jsonPath("$.activeCount").value(35))
         json(put("/api/parent/library/designs/$id/status"), """{"status":"ACTIVE"}""")
             .andExpect(jsonPath("$.status").value("ACTIVE"))
-        json(get("/api/parent/library/designs")).andExpect(jsonPath("$.activeCount").value(24))
+        json(get("/api/parent/library/designs")).andExpect(jsonPath("$.activeCount").value(36))
     }
 
     @Test
@@ -107,8 +107,8 @@ class LibraryIntegrationTest {
         json(put("/api/parent/library/categories/$space"), """{"name":"Space","enabled":false}""")
             .andExpect(status().isOk).andExpect(jsonPath("$.enabled").value(false))
         json(get("/api/parent/library/designs"))
-            .andExpect(jsonPath("$.activeCount").value(18))
-            .andExpect(jsonPath("$.designs.length()").value(24))
+            .andExpect(jsonPath("$.activeCount").value(30))
+            .andExpect(jsonPath("$.designs.length()").value(36))
         val retired = jdbc.sql("SELECT COUNT(*) FROM sticker_design WHERE status = 'RETIRED'").query(Int::class.java).single()
         assertThat(retired).isZero()
     }
@@ -165,11 +165,13 @@ class LibraryIntegrationTest {
     @Test
     fun `category crud and duplicate names`() {
         json(get("/api/parent/library/categories"))
-            .andExpect(jsonPath("$.length()").value(4))
+            .andExpect(jsonPath("$.length()").value(5))
             .andExpect(jsonPath("$[0].designCount").value(6))
+            .andExpect(jsonPath("$[4].name").value("Holidays"))
+            .andExpect(jsonPath("$[4].designCount").value(12))
         json(post("/api/parent/library/categories"), """{"name":"Toys"}""")
             .andExpect(status().isCreated)
-            .andExpect(jsonPath("$.position").value(5))
+            .andExpect(jsonPath("$.position").value(6))
             .andExpect(jsonPath("$.enabled").value(true))
         json(post("/api/parent/library/categories"), """{"name":"Toys"}""")
             .andExpect(status().isBadRequest).andExpect(jsonPath("$.fieldErrors[0].field").value("name"))
@@ -185,7 +187,7 @@ class LibraryIntegrationTest {
         val space = categoryId("Space")
         json(delete("/api/parent/library/categories/$space")).andExpect(status().isNoContent)
         json(get("/api/parent/library/designs"))
-            .andExpect(jsonPath("$.designs.length()").value(24))
+            .andExpect(jsonPath("$.designs.length()").value(36))
         val categoryId = jdbc.sql("SELECT category_id FROM sticker_design WHERE name = 'Rocket'").query(Long::class.java).optional()
         assertThat(categoryId).isEmpty
     }

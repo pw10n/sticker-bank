@@ -238,8 +238,8 @@ describe('fake state rules', () => {
   it('hides the fallback design and guards library deletes', () => {
     resetFakeApi()
     const lib = fake.listDesigns({})
-    expect(lib.designs).toHaveLength(24)
-    expect(lib.activeCount).toBe(24)
+    expect(lib.designs).toHaveLength(36)
+    expect(lib.activeCount).toBe(36)
     const fallback = getFakeState().designs.find((d) => d.isFallback)
     expect(code(() => fake.setDesignStatus(fallback?.id ?? 0, { status: 'RETIRED' }))).toBe('404 NOT_FOUND')
     const used = getFakeState().stickers.find((s) => s.designId !== null)

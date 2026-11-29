@@ -14,7 +14,10 @@ class DbCleaner(private val jdbc: JdbcClient, private val dataSource: DataSource
         jdbc.sql("DELETE FROM pin_reset_log").update()
         jdbc.sql("DELETE FROM sticker_design").update()
         jdbc.sql("DELETE FROM sticker_category").update()
-        ResourceDatabasePopulator(ClassPathResource("db/migration/V2__seed_sticker_library.sql")).execute(dataSource)
+        ResourceDatabasePopulator(
+            ClassPathResource("db/migration/V2__seed_sticker_library.sql"),
+            ClassPathResource("db/migration/V7__holiday_sticker_pack.sql"),
+        ).execute(dataSource)
         jdbc.sql(
             """
             UPDATE family_settings

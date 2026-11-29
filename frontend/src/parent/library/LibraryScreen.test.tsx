@@ -44,10 +44,10 @@ async function addSticker(user: ReturnType<typeof userEvent.setup>, name: string
 }
 
 describe('LibraryScreen', () => {
-  it('shows all 24 stickers and the explainer', async () => {
+  it('shows all 36 stickers and the explainer', async () => {
     setup()
     await waitForGrid()
-    expect(stickerCount()).toBe(24)
+    expect(stickerCount()).toBe(36)
     expect(screen.getByText(/One library for all children/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -66,7 +66,7 @@ describe('LibraryScreen', () => {
     await user.selectOptions(screen.getByLabelText('Status'), 'RETIRED')
     await waitFor(() => expect(screen.getByText('No stickers found')).toBeInTheDocument(), T)
     await user.selectOptions(screen.getByLabelText('Status'), 'ACTIVE')
-    await waitFor(() => expect(stickerCount()).toBe(24), T)
+    await waitFor(() => expect(stickerCount()).toBe(36), T)
   })
 
   it('adds a sticker', async () => {
