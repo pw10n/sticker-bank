@@ -1008,6 +1008,186 @@
     "source": "node_modules/@lobehub/fluent-emoji-3d/assets/2728.webp"
   },
   {
+    "key": "christmas-tree",
+    "name": "Christmas Tree",
+    "emoji": "🎄",
+    "tags": [
+      "christmas",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f384.webp"
+  },
+  {
+    "key": "santa-claus",
+    "name": "Santa",
+    "emoji": "🎅",
+    "tags": [
+      "christmas",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f385.webp"
+  },
+  {
+    "key": "snowman",
+    "name": "Snowman",
+    "emoji": "⛄",
+    "tags": [
+      "snow",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/26c4.webp"
+  },
+  {
+    "key": "snowflake",
+    "name": "Snowflake",
+    "emoji": "❄️",
+    "tags": [
+      "snow",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/2744-fe0f.webp"
+  },
+  {
+    "key": "deer",
+    "name": "Reindeer",
+    "emoji": "🦌",
+    "tags": [
+      "christmas",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f98c.webp"
+  },
+  {
+    "key": "bell",
+    "name": "Jingle Bell",
+    "emoji": "🔔",
+    "tags": [
+      "christmas",
+      "ring",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f514.webp"
+  },
+  {
+    "key": "ice-skate",
+    "name": "Ice Skate",
+    "emoji": "⛸️",
+    "tags": [
+      "ice",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/26f8-fe0f.webp"
+  },
+  {
+    "key": "candy",
+    "name": "Candy",
+    "emoji": "🍬",
+    "tags": [
+      "sweet",
+      "treat",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f36c.webp"
+  },
+  {
+    "key": "sled",
+    "name": "Sled",
+    "emoji": "🛷",
+    "tags": [
+      "snow",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f6f7.webp"
+  },
+  {
+    "key": "gloves",
+    "name": "Mittens",
+    "emoji": "🧤",
+    "tags": [
+      "snow",
+      "winter",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f9e4.webp"
+  },
+  {
+    "key": "menorah",
+    "name": "Menorah",
+    "emoji": "🕎",
+    "tags": [
+      "hanukkah",
+      "candles",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f54e.webp"
+  },
+  {
+    "key": "fireworks",
+    "name": "Fireworks",
+    "emoji": "🎆",
+    "tags": [
+      "new year",
+      "party",
+      "holiday"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f386.webp"
+  },
+  {
     "key": "toothbrush",
     "name": "Toothbrush",
     "emoji": "🪥",

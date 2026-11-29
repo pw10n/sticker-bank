@@ -4,9 +4,9 @@
 |---|---|
 | **Product** | Sticker Bank: a sticker / reward chart for young children |
 | **Document** | Functional Design Document |
-| **Version** | 1.5 |
+| **Version** | 1.6 |
 | **Status** | Draft |
-| **Date** | 2026-11-26 |
+| **Date** | 2026-11-28 |
 
 > **Scope note:** This document covers **functional** behavior only. Technology choices, architecture, data storage, and APIs are covered in a separate technical design document.
 
@@ -27,6 +27,7 @@
 | 1.3 | 2026-10-15 | Re-earning a revoked sticker offers the **same 3 choices** as before, instead of a new random draw (FR-12.5, FR-12.8, BR-6, D-5). A design that was ever offered in a Sticker Pick can't be deleted, only retired (FR-10.6, BR-15). |
 | 1.4 | 2026-10-17 | The child switcher shows names: the current child's name is always visible, and opening the switcher lists every child by name (FR-1.6). |
 | 1.5 | 2026-11-26 | Added **chores**: one-off jobs a parent assigns to a child outside any routine (§6.13). A chore has a name, an icon, and one or more tasks. It stays on the Daily Chart until it is finished, removed, or its optional due date passes. Finishing it earns one sticker through the same I'm Done! step and Sticker Pick as a routine, and a parent revokes that sticker by unchecking a task in the finished chore. A chore can also be assigned as done already, which is now how a sticker is awarded by hand (FR-7.12). New flow §5.6, FR-13.1 to FR-13.26, BR-20 to BR-26, D-16 to D-19. Replaces "no standalone tasks" (D-4). |
+| 1.6 | 2026-11-28 | Added a built-in **Holidays** sticker pack: twelve winter-holiday stickers, on by default, that a parent can turn off as a pack like any other (FR-10.11). |
 
 ---
 
@@ -301,6 +302,7 @@ Priority: **M** = Must (v1 / MVP), **S** = Should (v1 if time allows), **C** = C
 | FR-10.8 | Parent can search or filter the library by name, status, or category. | S |
 | FR-10.9 | Parent can group stickers into **categories/packs** (e.g. "Dinosaurs", "Unicorns") and turn whole packs on or off. | S |
 | FR-10.10 | There is **one Sticker Library, shared by all children**. Every active sticker can be offered to any child. | M |
+| FR-10.11 | The library also comes with a built-in **Holidays** pack of twelve winter-holiday stickers: Christmas Tree, Santa, Snowman, Snowflake, Reindeer, Jingle Bell, Ice Skate, Candy, Sled, Mittens, Menorah, and Fireworks. A family that already uses the app gets the pack on its next update. The pack is on by default and its stickers are ordinary library stickers, so a parent can turn the whole pack off out of season (FR-10.9), or rename, retire, or delete any of them (FR-10.4 to FR-10.6). | S |
 
 ### 6.11 Spending Stickers (Prize Requests)
 
