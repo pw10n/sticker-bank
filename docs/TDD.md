@@ -4,10 +4,10 @@
 |---|---|
 | **Product** | Sticker Bank: a sticker / reward chart for young children |
 | **Document** | Technical Design Document |
-| **Version** | 0.10 |
+| **Version** | 0.11 |
 | **Status** | Draft |
-| **Date** | 2026-11-28 |
-| **Implements** | [Functional Design Document v1.6](FDD.md) |
+| **Date** | 2026-12-01 |
+| **Implements** | [Functional Design Document v1.7](FDD.md) |
 
 > **Scope note:** This document covers **how** Sticker Bank is built: architecture, data storage, APIs, frontend, security, and deployment. **What** the app does is defined in the FDD. Requirement IDs (FR-x.y, BR-x, A-x, D-x) refer to it. Where the FDD is silent and a technical choice fills the gap, the choice is listed in §16.
 
@@ -25,6 +25,7 @@
 | 0.8 | 2026-10-17 | Child switcher shows names (FDD v1.4, FR-1.6). The header's avatar cluster becomes one name chip with a popover list of all children, so the one-row breakpoints no longer depend on the number of children (§9.3). No schema or endpoint change. |
 | 0.9 | 2026-11-26 | Chores from FDD v1.5 (§6.13). New `chore` and `chore_task` tables and a `chore/` package, not a one-off routine (TD-21). A chore has 1 to 6 tasks. Its state is derived, not stored (TD-22): each task's check is `chore_task.checked_at`, and a finished chore is one with a live sticker. A chore's sticker is a `sticker` row with `source = CHORE` and a `chore_id`, protected by a new live-only unique key, and the earn step now takes its source as a parameter (§6.9, §7.5). Check, finish and revoke endpoints mirror the task ones but carry no date (§7.13). Day settlement also finishes a chore whose tasks are all checked when its due date ends (TD-23, §7.12). `V6` migration, `CHORE_NOT_READY`, `CHORE_MISSED`, `CHORE_LOCKED`, `CHORE_LIMIT_REACHED`, chore cards after the routines on the Daily Chart with a new-chore toast, a family-wide Chores page in Parent Mode, assigning a chore as done already (which delivers FR-7.12), a chore icon pack (§9.7), I-27 to I-39, and milestone M7. |
 | 0.10 | 2026-11-28 | Holidays sticker pack from FDD v1.6 (FR-10.11). Twelve more Fluent Emoji images in the catalog with the `sticker` use (§9.7), and a `V7` seed migration that adds a **Holidays** category with twelve designs (§7.10, §10.4). No table, endpoint, or frontend code change. |
+| 0.11 | 2026-12-01 | Sharing a sticker from FDD v1.7 (§6.14). The sticker picture is drawn **in the browser** on a canvas, from artwork and Sticker Book data the PWA already holds, and handed to the Web Share API as one PNG file, with a download as the fallback (TD-24, TD-25, §9.10). The server only stores the family's sharing switch: `V8` adds `family_settings.child_sharing_enabled`, which travels in `bootstrap` and in the parent settings (TD-26, §6.10, §7.14). No share endpoint and no share log (BR-29). `Permissions-Policy` names `web-share=(self)`. New frontend `share/` module, I-40 to I-49, OQ-8, milestone M8. |
 
 ---
 
@@ -68,6 +69,9 @@ The decisions that shape the rest of the design:
 | TD-21 | Chores | Their own `chore` and `chore_task` tables and `chore/` package. A chore's sticker is a `sticker` row with `source = CHORE` and a `chore_id`. A chore is **not** stored as a one-off routine. | On the chart a chore looks like a routine: a name, tasks, and I'm Done!, and the PWA draws both with one card. In time it is the opposite. A routine is a dated, versioned, weekly definition, and every routine read (the plan, the parent's list, copy, pause, reorder, skip, the weekly summary) would have to learn to leave chores out. A one-off routine also can't carry over: `(routine, day)` is its earning key, so every day it stayed open would count as missed. Only the currency code is shared: the earn step, the pick, the revoke, and the child lock (§7.13). |
 | TD-22 | Chore state | Derived, like Ready to finish (TD-18). The only stored facts are each task's `checked_at`, the chore's `due_date` and `removed_at`, and its live sticker. There is no status column. | Nothing can drift. A revoke reopens the chore just by taking its live sticker away, and a chore becomes Missed with no write at midnight. |
 | TD-23 | Chores at day end | The same lazy settlement (TD-19) finishes a chore whose tasks are all checked when its due date ends. Settlement never touches a chore with no due date, or one that isn't due yet. | One mechanism for both kinds of automatic finish, with the same watermark and the same idempotency. An ordinary midnight has nothing to settle for a chore, because its checks carry over to the next day (FDD D-17). |
+| TD-24 | Sticker picture | Drawn by the PWA on a `<canvas>` and exported as a PNG. The server renders nothing. | Everything the picture needs is already on the device: the artwork is precached (§9.5) and the Sticker Book response carries the names and the date. A server renderer would add an image stack to a read-only, multi-arch JRE image (TD-14) to redraw what the browser draws for free, and the picture would then have to be fetched inside the tap. |
+| TD-25 | Handing the picture over | The Web Share API with files (`navigator.share({ files })`), detected with `navigator.canShare`. Where it is missing, an `<a download>` link saves the same file. The share carries the file only: no `title`, `text`, or `url`. | The share sheet is the only way a web app reaches the phone's chat apps, and it needs no account, contact list, or third-party SDK (FDD D-20, §11.2 "no third-party scripts"). Leaving out `url` keeps the deployment's address out of the chat (BR-28), and some chat apps drop the picture when text comes with it. |
+| TD-26 | Sharing switch | One column on the single `family_settings` row, read by Child Mode through `bootstrap`. Not a device preference. Nothing about a share is ever stored. | FR-14.12 makes it one switch for the family, set behind the PIN, so it belongs with the other family settings and reaches every device on its next poll (TD-11). BR-29 forbids a record of shares, so there is no table and no endpoint for them. |
 
 ## 3. Architecture
 
@@ -166,7 +170,7 @@ sticker-bank/
 │   │   │   └── prize/       Prize Requests
 │   │   └── resources/
 │   │       ├── application.yaml
-│   │       └── db/migration/  V1__schema.sql … V7__holiday_sticker_pack.sql
+│   │       └── db/migration/  V1__schema.sql … V8__sticker_sharing.sql
 │   └── src/test/kotlin/com/stickerbank/
 │       ├── dev/             TestStickerBankApplication, MySqlContainerConfig, DemoDataSeeder (§12.5)
 │       └── …                unit and integration tests
@@ -178,6 +182,7 @@ sticker-bank/
 │       ├── child/           Daily Chart, task tiles, chore cards, celebration, Sticker Pick, Sticker Book, Get a Prize, PIN pad
 │       ├── mocks/           MSW handlers, in-memory fake API, named scenarios (dev:mock and tests)
 │       ├── parent/          children, routine editor, chores, library, prize requests, history, settings
+│       ├── share/           sticker picture layout and drawing, share or save, ShareButton (§9.10)
 │       ├── ui/              shared components (BigTile, Sheet, ConfirmDialog, Artwork)
 │       └── sound/
 ├── deploy/k8s/              base/, overlays/home/, optional/mysql/
@@ -634,6 +639,17 @@ There is no status column and no finished date on `chore` (TD-22). A chore is fi
 
 **During a rolling update, and no rollback.** A pod still on the old version knows nothing about chores. It serves charts with no `chores` field, which the new PWA treats as an empty list, and it never writes a chore sticker. It can't read the `CHORE` source. For a child who holds a chore sticker, its Sticker Book and sticker detail answer 500. It lists an unclaimed chore sticker in the "Stickers to pick" tray and shows its three choices, but claiming one fails and rolls back. It also advances `settled_through` without finishing chores, which §7.12 covers. A chore sticker can only exist once a parent has assigned a chore from the new build, so during a rollout this lasts only the seconds the old pod survives, and the stale-frontend rule (TD-20) moves each PWA to the new build. It does mean this release **can't be rolled back** once a chore sticker exists. Roll forward instead.
 
+### 6.10 Sharing Schema (`V8__sticker_sharing.sql`)
+
+```sql
+ALTER TABLE family_settings
+  ADD COLUMN child_sharing_enabled BOOLEAN NOT NULL DEFAULT TRUE;   -- FR-14.12: on by default
+```
+
+One defaulted column, so it is safe during a rolling update (TD-3): an old pod never reads or writes it, and its settings `UPDATE` names its own columns only, so it can't reset the switch. There is **no table for shares**. The app keeps no record that a sticker was shared, with whom, or how often (BR-29), and the `sticker` row is not touched by a share (BR-27).
+
+A per-child switch (FR-14.14, Could) would be a nullable `child.sharing_enabled` that overrides the family value when set. It is not added now.
+
 ## 7. Core Flows and Business Logic
 
 ### 7.1 Concurrency Model
@@ -1008,6 +1024,30 @@ Otherwise nothing else is written. With no live sticker, the chore is unfinished
 
 **Listing** (FR-13.7): `GET /api/parent/chores?filter=active` returns every unfinished chore in the family, child by child and in chart order, with no paging. `filter=closed&cursor=` returns the finished chores, and the chores `MISSED` in the last 30 days (I-37), newest first by the day they closed (the sticker's `chart_date`, or the due date), 50 to a page. Either list takes `&childId=` to cover one child. Each item is the chore with its tasks, its state, `childId`, `closedOn`, and its `sticker` with the parent fields of §7.3. The list settles every child it covers before it reads (§7.12).
 
+### 7.14 Sharing a Sticker (FDD §6.14, BR-27–BR-30)
+
+Sharing is a frontend feature (§9.10). The server's whole part is the switch:
+
+- `FamilyService` reads and writes `family_settings.child_sharing_enabled` with the other settings. `GET /api/bootstrap` returns it as `childSharingEnabled`, so Child Mode learns of a change within one 30 s poll (TD-11), on every device.
+- `PUT /api/parent/settings` accepts `childSharingEnabled` as an optional field. When it is absent the stored value is kept, so a parent PWA built before this release can't switch sharing back on by saving the time zone.
+- **No request is made when a sticker is shared.** The picture is built from data the PWA already has, and the hand-over goes from the browser to the operating system. So there is nothing to lock, nothing to log (§10.5), and no state to change: the sticker's status, the counts, and any Prize Request are untouched because nothing is written at all (BR-27, BR-29).
+- The switch is enforced by the PWA not drawing the icon (I-44). There is no server action it could refuse, and no data a hidden endpoint could leak: everything in the picture is already in the open Sticker Book response.
+
+```mermaid
+sequenceDiagram
+    participant Child
+    participant PWA
+    participant OS as Phone's share sheet
+    Child->>PWA: Opens a sticker in the Sticker Book
+    PWA->>PWA: Draws the sticker picture (canvas → PNG File), keeps it ready
+    Child->>PWA: Taps Share
+    PWA->>OS: navigator.share({ files: [png] })
+    OS-->>Child: Chat apps on this device
+    Child->>OS: Picks an app and a person, sends
+    OS-->>PWA: Resolved, or AbortError if dismissed
+    PWA-->>Child: Same opened sticker, no message
+```
+
 ## 8. API
 
 ### 8.1 Conventions
@@ -1025,7 +1065,7 @@ Otherwise nothing else is written. With no live sticker, the chore is unfinished
 
 | Method | Path | Access | Purpose | FDD |
 |---|---|---|---|---|
-| GET | `/api/bootstrap` | Open | `setupRequired`, `today`, `nextDayStartsAt`, `serverTime`, `timeZone`, children, `pendingPrizeRequestCount`, `parentIdleTimeoutSeconds`, `appVersion` | FR-1.6, FR-8.5, FR-11.11 |
+| GET | `/api/bootstrap` | Open | `setupRequired`, `today`, `nextDayStartsAt`, `serverTime`, `timeZone`, children, `pendingPrizeRequestCount`, `parentIdleTimeoutSeconds`, `childSharingEnabled`, `appVersion` | FR-1.6, FR-8.5, FR-11.11, FR-14.12 |
 | GET | `/api/children/{childId}/days/{date or today}` | Open | Daily Chart, with the child's chores for that day (past days are read-only) | §6.5, FR-9.2, FR-13.13 |
 | PUT | `/api/children/{childId}/days/{date}/tasks/{taskId}` | Open/Parent | Mark a task done (past dates need Parent). Never earns a sticker: the routine becomes `READY_TO_FINISH` when the last task is done. | FR-6.1, FR-6.5, FR-6.6 |
 | DELETE | `/api/children/{childId}/days/{date}/tasks/{taskId}[?revokeSticker=true]` | Open/Parent | Undo. On a routine without a sticker, including `READY_TO_FINISH`, it is a plain undo. With a parent session and `revokeSticker=true`, it also revokes the routine's sticker (§7.11). | FR-6.2, FR-6.7, FR-12.2–12.8 |
@@ -1035,7 +1075,7 @@ Otherwise nothing else is written. With no live sticker, the chore is unfinished
 | POST | `/api/children/{childId}/chores/{choreId}/finish` | Open/Parent | I'm Done!: finish a chore whose tasks are all checked and earn its sticker (idempotent, §7.13) | FR-13.16, FR-13.22 |
 | GET | `/api/stickers/{stickerId}/pick` | Open | The saved choices | FR-7.10, BR-6 |
 | POST | `/api/stickers/{stickerId}/pick` | Open | Claim `{designId}` | FR-7.8 |
-| GET | `/api/children/{childId}/stickers?status=&cursor=` | Open | A Sticker Book page, plus counts | FR-7.5, FR-7.6, FR-11.15–11.18 |
+| GET | `/api/children/{childId}/stickers?status=&cursor=` | Open | A Sticker Book page, plus counts | FR-7.5, FR-7.6, FR-11.15–11.18, FR-14.5 (the picture is drawn from this response) |
 | GET | `/api/stickers/{stickerId}` | Open | One sticker, with the prize and date if it's Used | FR-11.17 |
 | GET | `/api/children/{childId}/prize-requests/pending` | Open | The pending request, or `null` | FR-11.6, BR-11 |
 | POST | `/api/children/{childId}/prize-requests` | Open/Parent | Create `{stickerIds}` | FR-11.3, FR-11.12 |
@@ -1051,7 +1091,7 @@ Otherwise nothing else is written. With no live sticker, the chore is unfinished
 | GET | `/api/parent/session` | Parent | Check that the session is still valid | |
 | POST | `/api/parent/session/touch` | Parent | Keep the session alive | FR-8.4 |
 | DELETE | `/api/parent/session` | Parent | Exit Parent Mode | FR-8.4 |
-| GET, PUT | `/api/parent/settings` | Parent | Time zone, idle timeout, and the last PIN reset (read-only) | FR-4.4, FR-8.4, FR-8.10 |
+| GET, PUT | `/api/parent/settings` | Parent | Time zone, idle timeout, `childSharingEnabled` (optional on `PUT`: absent keeps the stored value), and the last PIN reset (read-only) | FR-4.4, FR-8.4, FR-8.10, FR-14.12 |
 
 **Children, routines, history**
 
@@ -1305,7 +1345,7 @@ Content-Type: application/problem+json
 | `/` | Goes to this device's last-selected child, or shows the child picker | Child |
 | `/c/:childId` | Daily Chart | Child |
 | `/c/:childId/pick/:stickerId` | Sticker Pick. It's a route, so a reload reopens the same pick. | Child |
-| `/c/:childId/book` | Sticker Book | Child |
+| `/c/:childId/book` | Sticker Book. An opened sticker has the Share button (§9.10). | Child |
 | `/c/:childId/prize` | Get a Prize | Child |
 | `/welcome` | First run: create the PIN | n/a |
 | `/parent` | Parent home: pending Prize Requests and shortcuts, including **Assign a chore** | Parent |
@@ -1315,7 +1355,7 @@ Content-Type: application/problem+json
 | `/parent/history/:childId` | Calendar, and day detail (including today) with past-day fixes, each day's chores, sticker review, and revoke | Parent |
 | `/parent/library` | Sticker Library | Parent |
 | `/parent/prizes` | Prize Requests and their history | Parent |
-| `/parent/settings` | PIN, time zone, idle timeout, sounds, install help, licenses | Parent |
+| `/parent/settings` | PIN, time zone, idle timeout, "Children can share stickers", sounds, install help, licenses | Parent |
 
 The `/parent/*` routes sit behind a guard that calls `GET /api/parent/session` and shows the PIN pad if the session isn't valid. The guard is only for the user experience. The server enforces access on every request (§11).
 
@@ -1413,11 +1453,66 @@ The `/parent/*` routes sit behind a guard that calls `GET /api/parent/session` a
 
 ### 9.8 Device Support
 
-Current iPadOS/iOS Safari and Android Chrome, on tablets and phones. Vite's default build target ("Baseline widely available", roughly Safari 16+ and Chrome 107+) sets the minimum. That matters for hand-me-down tablets. If an older tablet has to work, add `@vitejs/plugin-legacy`.
+Current iPadOS/iOS Safari and Android Chrome, on tablets and phones. Vite's default build target ("Baseline widely available", roughly Safari 16+ and Chrome 107+) sets the minimum. That matters for hand-me-down tablets. If an older tablet has to work, add `@vitejs/plugin-legacy`. Sharing a picture (§9.10) uses the Web Share API with files, which current iOS and iPadOS Safari (also as an installed PWA) and Android Chrome all have. A browser without it, such as desktop Firefox, gets the save fallback, chosen by feature detection, never by browser name.
 
 ### 9.9 Accessibility
 
 Task tiles, in routines and in chores, are real `<button>` elements with `aria-pressed`. Progress is announced through `aria-live`, including "All tasks done. Tap I'm Done!" when that button appears. Focus is trapped in dialogs and the PIN pad. Text contrast is at least 4.5:1 on every child theme color, because the palette is a fixed set checked at design time. A theme color is never used as the color of text (the palette measures only about 1.6 to 2.8:1 on white): counters and stat numbers are ink, and the theme shows up as a ring or badge behind them. Everything in Parent Mode works with a keyboard.
+
+### 9.10 Sharing a Sticker (FDD §6.14)
+
+Everything here lives in `frontend/src/share/`. It makes no API call.
+
+**What goes in.** The picture is drawn from a `StickerPictureInput`: `designName`, `artworkKey`, `earnedForName`, `earnedForIconKey`, and `chartDate`. The Sticker Book builds it from a `BookStickerDto` (`design.name`, `design.artworkKey`, `routineName`, `routineIconKey`, `chartDate`). For a chore's sticker the same two snapshot fields hold the chore's name and icon (I-31). The type has **no** field for the child, the status, the tasks, or the prize, so the drawing code can't show them (BR-28), and a Used or Pending sticker comes out like any other (FR-14.5).
+
+**The picture** (FR-14.5, FR-14.6, I-40 to I-43):
+
+| Part | Drawing |
+|---|---|
+| Canvas | 1080 × 1080 px, exported with `canvas.toBlob(…, 'image/png')`. Typically 150 to 400 KB. |
+| Background | The app's yellow (`#FFB703`, the app icon's color), with a white card inset 56 px, corner radius 72 px. Not the child's theme color (I-41). |
+| Artwork | The design's `/artwork/<key>.webp`, drawn 512 × 512, centered, with `imageSmoothingQuality = 'high'`. The sources are 256 px (§9.7), so this is an exact 2× enlargement (I-40). A catalog entry with no file draws its emoji glyph instead, as `Artwork` does. |
+| Name | The design name in Andika 700, 72 px, centered. It shrinks in steps to 48 px to fit one line, then wraps to two. Names are at most 40 characters (§10.2). |
+| Earned for | The routine's or chore's icon at 56 px, then "Earned for <name>" in Andika 400, 44 px. Up to two lines, then an ellipsis (names are at most 60 characters). The whole row is left out when `earnedForName` is empty (I-43). |
+| Date | `chartDate` as "December 1, 2026", 40 px. The Sticker Book's `longDate` helper moves from `StickerBookScreen.tsx` into `share/` with an option to leave out the weekday. It formats the plain date in `en-US`, like the rest of the app, and pins the time zone to UTC so the day never shifts (I-42). |
+| Mark | The app icon at 56 px and "Sticker Bank" at 32 px, in the bottom-right corner of the card. |
+
+The layout is a pure function, `layoutStickerPicture(input, measureText)`, that returns the lines, sizes, and positions. A second function paints that layout onto a canvas. This split is what makes the layout testable in Vitest, where there is no canvas (§13).
+
+**Loading.** Before painting, the code awaits `document.fonts.load()` for both Andika weights (a canvas silently falls back to a system font otherwise) and `img.decode()` for the artwork, the icon, and the app mark. All of them are same-origin and precached (§9.5), so the canvas is never tainted and `toBlob` always works. The file is named `sticker-<slug of the design name>.png`, or `sticker.png` when the slug is empty. The child's name is never part of it. A PNG made by a canvas carries no metadata: no location, device, or time.
+
+**Ready before the tap.** Safari only allows `navigator.share` during the user's tap, and time spent awaiting an image render between the tap and the call can use that allowance up. So the picture is drawn **when the sticker is opened**, not when Share is tapped. `useStickerPicture(input)` starts the render as the sheet opens and holds the `File`. The Share button shows a spinner and ignores taps until it is ready (tens of milliseconds), and its click handler calls `navigator.share` at once with the finished file. The file is dropped when the sheet closes, and drawn again if the input changes (for example a renamed design arriving with a refetch, FR-14.7).
+
+**Share or save** (FR-14.2, FR-14.9, TD-25). `canShareFiles()` is checked once per page load: `navigator.canShare` exists and accepts `{ files: [a small PNG File] }`.
+
+- **Share mode:** `navigator.share({ files: [file] })`, with no `title`, `text`, or `url` (I-48).
+- **Save mode:** a temporary `<a href="blob:…" download="sticker-….png">` is clicked and the object URL is revoked afterward. A toast says **"Picture saved!"** (I-46).
+
+| Outcome | What the child sees |
+|---|---|
+| The share promise resolves | Nothing. The sheet with the sticker is still open (FR-14.8). A resolved promise doesn't mean a message was sent, so there is no "Sent!" (BR-29). |
+| `AbortError` (share sheet dismissed) | Nothing (FR-14.8). |
+| Any other error, or the picture could not be drawn | A toast: **"Couldn't share that one. Try again!"** (FR-14.10). The render is retried on the next tap. |
+
+While a share is open the button ignores taps, because a second `navigator.share` call rejects with `InvalidStateError`.
+
+**The button** (FR-14.1). `ShareButton` sits in the sticker sheet's **body**, directly under the "Earned on" line, not in the pinned footer where Close is. It is at least 64 px tall and full width, with at least 24 px between it and the footer, and the body scrolls on a short screen (§9.3). It shows an icon plus the word "Share". The icon is the platform's own: the box with an up arrow on Apple devices, the three linked dots elsewhere, both inline SVG (I-45). In save mode it shows a down arrow and "Save". It is a real `<button>` with the accessible name "Share this sticker" or "Save a picture of this sticker". It plays no sound and no celebration.
+
+**When it is shown.**
+
+| Where | Shown when | FDD |
+|---|---|---|
+| Child Mode Sticker Book, opened sticker | `bootstrap.childSharingEnabled === true`. A missing field counts as off (I-47). | FR-14.1, FR-14.12 |
+| The same screen while a parent session is open | Always | FR-14.13 |
+| Parent → History day detail and Parent → Chores, on a row that shows a claimed sticker | Always, as a small icon button. The row already has what the picture needs: the sticker's design, the routine's or chore's name and icon, and the day. An unclaimed sticker has no design yet and gets no button (FR-14.3). | FR-14.13 |
+
+Only stickers in the Sticker Book can be opened, so an unclaimed or revoked sticker never reaches the button (FR-14.3). The offline state disables the Sticker Book's taps as it does everywhere (§9.6), so a sticker can't be opened or shared while "Waiting for Wi-Fi" shows, even though sharing itself needs no server.
+
+**Settings.** Parent → Settings gets a **"Children can share stickers"** toggle in the preferences card, saved with `PUT /api/parent/settings`. Saving invalidates `['bootstrap']`, so this device follows at once and the others within a poll.
+
+**Not built, with room left.** FR-14.11 (Share right after a pick): `ShareButton` takes a plain `StickerPictureInput`, so the pick screen can host it once the claim response is in. FR-14.14 (per-child switch): see §6.10.
+
+**Mock mode.** The MSW fake API (§12.5) adds `childSharingEnabled` to its bootstrap and settings, default on. Mock mode runs in an ordinary desktop browser, where the button is usually in save mode.
 
 ## 10. Backend Details
 
@@ -1493,7 +1588,7 @@ Supplied through the environment: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_US
 
 ### 10.4 Migrations
 
-- `V1__schema.sql` creates the tables and the single settings row. `V2__seed_sticker_library.sql` adds the categories, 24 designs, and the fallback design. `V3__reset_pin_procedure.sql` creates the procedure, using Flyway's MySQL `DELIMITER` support. `V4__sticker_revocation.sql` (§6.7) and `V5__routine_finish.sql` (§6.8) are the additive migrations for FDD v1.1 and v1.2, and `V6__chores.sql` (§6.9) is the one for FDD v1.5. `V7__holiday_sticker_pack.sql` only inserts rows: the Holidays category and its 12 designs (§7.10).
+- `V1__schema.sql` creates the tables and the single settings row. `V2__seed_sticker_library.sql` adds the categories, 24 designs, and the fallback design. `V3__reset_pin_procedure.sql` creates the procedure, using Flyway's MySQL `DELIMITER` support. `V4__sticker_revocation.sql` (§6.7) and `V5__routine_finish.sql` (§6.8) are the additive migrations for FDD v1.1 and v1.2, and `V6__chores.sql` (§6.9) is the one for FDD v1.5. `V7__holiday_sticker_pack.sql` only inserts rows: the Holidays category and its 12 designs (§7.10). `V8__sticker_sharing.sql` (§6.10) adds the sharing switch to `family_settings`.
 - Migrations run at startup. Flyway's lock serializes pods that start at the same time.
 - **Expand/contract:** a release may only add things (nullable or defaulted columns, new tables). Removals ship one release later. During a rolling update, the old pod keeps working against the new schema.
 
@@ -1514,14 +1609,15 @@ Structured JSON to stdout. Domain events are logged at INFO: sticker earned (wit
 | Network | Reachable only through an ingress on the LAN or VPN. NetworkPolicy allows the ingress controller to reach port 8080 on the pod, and the pod to reach MySQL on 3306 and DNS. Nothing else. The management port 8081 isn't part of the Service. |
 | Transport | TLS at the ingress. HSTS added by the app's header filter. |
 | Parent Mode | 4-digit PIN, hashed with BCrypt. Shared lockout with escalating cooldowns. Session tokens stored hashed, with idle and absolute expiry. Every `/api/parent/**` call is authorized on the server. |
-| Child Mode | Open by design (A-2). It can only do what the child's screens can do. |
+| Child Mode | Open by design (A-2). It can only do what the child's screens can do. Sharing a sticker (§9.10) is one of those things unless a parent has switched it off. |
 | CSRF | `SameSite=Strict` cookie, plus the required `X-Sticker-Bank` header on writes, plus no CORS. A page on another site can't send that header without a preflight request, and the server never approves preflights. |
-| Browser | CSP `default-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'`. Also `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and a restrictive `Permissions-Policy`. No third-party scripts, fonts, analytics, or CDNs. |
+| Browser | CSP `default-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'`. Also `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and a restrictive `Permissions-Policy`, which now also names `web-share=(self)` so that sharing is allowed for this origin only and never for a frame. The CSP is unchanged: the picture is drawn from same-origin images, and `blob:` is already allowed. No third-party scripts, fonts, analytics, or CDNs. |
 | Input | Bean Validation on every DTO. React escapes all text. No user-supplied HTML anywhere. |
 | Container | Non-root UID 10001, read-only root filesystem (`/tmp` is an `emptyDir`), all Linux capabilities dropped, `seccompProfile: RuntimeDefault`, no service account token. |
 | Database | The app's MySQL user is limited to the `sticker_bank` schema: data changes, the DDL Flyway needs, and `CREATE ROUTINE`, `ALTER ROUTINE`, `EXECUTE`. Credentials live in a Kubernetes Secret (Sealed Secrets, SOPS, or External Secrets if using GitOps). |
 | Admin | A PIN reset requires MySQL credentials (TD-8). The audit row records the name given and the MySQL login. |
 | Backups | They contain children's data, so they're encrypted or kept only on trusted storage. |
+| Shared pictures | The sticker picture is the one thing the app makes in order to leave the home network. It is built on the device from a fixed set of fields (§9.10): the sticker's artwork and name, the routine or chore name and icon, the date, and the app mark. It has no child name or avatar, no status, no prize, no URL, and no image metadata, and its file name is the design's name. Nothing passes through the server, and nothing is logged. |
 
 ### 11.3 Why Not Spring Security
 
@@ -1533,6 +1629,8 @@ The only thing that ever authenticates is "a parent with the PIN". A small inter
 - A 4-digit PIN has 10,000 combinations. With the lockout schedule, guessing it would take weeks of non-stop trying from inside the network. That's enough against a toddler or a guest, which is the threat the FDD describes.
 - After an Admin reset, whoever opens Parent Mode first sets the new PIN. The runbook says to reset only when the parent is ready with the device.
 - BCrypt can't really protect a 4-digit PIN from someone who already has the database. Such a person already has all the data anyway. Hashing keeps the PIN out of plain sight in backups and logs.
+- Sticker, routine, and chore names are the parent's own words and are drawn into a shared picture as written (BR-28). A name that contains the child's name or another private detail leaves with the picture.
+- With sharing on, a child in Child Mode can open the phone's share sheet and send a sticker picture to anyone a chat app on that device offers. The app can't see or limit who that is, and a sent picture can't be recalled (BR-30). The family switch (FR-14.12) is the control, and the device's own parental controls are outside this app.
 
 ## 12. Build and Deployment
 
@@ -1800,6 +1898,13 @@ class MySqlContainerConfig {
 | End-to-end | Playwright with iPad and phone profiles, touch enabled | First run. Earn (last task → I'm Done! → pick → Sticker Book). Tap a task by mistake, undo it, then finish. Reload while Ready to finish keeps the button. Reload in the middle of a pick keeps the choices. Prize Request lifecycle. Past-day fix (check the last task, then I'm Done!). Revoke today → child re-taps → I'm Done! → pick with the same choices. Revoke a Pending sticker. PIN lockout. Admin reset → new PIN. Chore (assign in Parent Mode → it appears on the child's chart → check its tasks → I'm Done! → pick → the Sticker Book names the chore). Revoke a chore's sticker → the chore is back on the chart → finish it again with the same choices. Assign a chore as done already → "Let <name> pick now" → pick. |
 | Manual | A real iPad and Android tablet, with the app installed | Installing, sounds, the offline state, the update flow, Guided Access |
 
+**Sharing (§9.10, FDD §6.14).**
+
+- **Backend integration:** `V8` over a V7 database with data leaves the switch on. `bootstrap` carries `childSharingEnabled`. `PUT /api/parent/settings` turns it off and on, needs a parent session, and keeps the stored value when the field is absent.
+- **Frontend unit:** `layoutStickerPicture` with a fake `measureText`: a short name, a 40-character name (shrinks, then wraps), a 60-character "Earned for" line (two lines, then an ellipsis), no `earnedForName` (the row is gone and nothing below it overlaps), and a chore's sticker. `StickerPictureInput` built from Available, Pending, and Used stickers is identical apart from the sticker's own fields. `shareSticker` with a stubbed `navigator`: the call carries exactly one PNG file and no `title`, `text`, or `url`; `AbortError` shows nothing; another error shows the toast; no `canShare` takes the save path and shows "Picture saved!"; a second tap while a share is open is ignored. `ShareButton` is hidden when `childSharingEnabled` is `false` or missing, shown when it is `true`, and always shown with a parent session. The Settings toggle saves and invalidates bootstrap.
+- **End-to-end:** Playwright can't open a real share sheet, so an init script replaces `navigator.canShare` and `navigator.share` and keeps the file it is given. Open a sticker, tap Share, and check that the file is a 1080 × 1080 PNG with the expected name. A second run without the stub checks the download event. A parent turns sharing off, and the button is gone from the child's book after the next poll. One screenshot comparison of the decoded picture per profile catches a missing font or image.
+- **Manual:** from the installed PWA on a real iPhone, iPad, and Android phone, send a sticker to Messages and to WhatsApp, and check what arrives: the picture is sharp, the name, "Earned for" line, and date read well, and no link or text comes with it. Dismiss the share sheet and check that nothing is shown.
+
 ## 14. Non-Functional Targets
 
 | Area | Target |
@@ -1829,6 +1934,7 @@ class MySqlContainerConfig {
 | §6.11 Prize Requests | `prize_request`, `prize_request_item` | Prize Request endpoints | Get a Prize, Prize Requests page |
 | §6.12 Sticker Review & Revocation | `sticker.status = REVOKED`, `sticker_revocation`, `prize_request.cancel_reason` | `DELETE …/tasks/{id}?revokeSticker=true`, chart `sticker` object, `/history` `revocations` | History day detail, confirm sheet |
 | §6.13 Chores | `chore`, `chore_task`, `sticker.chore_id`, `sticker.source = CHORE` | `/api/parent/chores`, `/api/parent/children/{id}/chores`, `…/chores/{id}/tasks/{taskId}`, `…/chores/{id}/finish`, chart and history `chores` | Chore cards and the new-chore toast on the Daily Chart, Parent → Chores, History |
+| §6.14 Sharing Stickers | `family_settings.child_sharing_enabled`. Nothing per sticker and nothing per share. | `bootstrap.childSharingEnabled`, `/api/parent/settings`. The picture is drawn from the Sticker Book response. No share endpoint. | Share button on an opened sticker in the Sticker Book, and on sticker rows in History and Chores (Parent). Settings toggle. `share/` module (§9.10). |
 
 ### 15.2 Business Rules
 
@@ -1860,12 +1966,16 @@ class MySqlContainerConfig {
 | BR-24 | `chore.child_id`, and no routine column. Assigning to several children is one insert per child. `child` → `chore` → `sticker` cascades. |
 | BR-25 | `MISSED` is derived from `due_date < today`. A task check and a finish answer `409 CHORE_MISSED`. Edit never accepts a past due date, so saving a Missed chore reopens it. |
 | BR-26 | Assign and reopen count the child's unfinished chores under the child lock and answer `409 CHORE_LIMIT_REACHED` at 5. `ChoreInput` validation allows 1 to 6 tasks. `alreadyDone` skips the count, and a revoke doesn't check it. |
+| BR-27 | Sharing makes no API call and writes nothing (§7.14), so a sticker's status, the counts, and Prize Requests can't change. The button is offered for every status in the Sticker Book. |
+| BR-28 | `StickerPictureInput` has only the design name and artwork, the earned-for name and icon, and the date (§9.10), so nothing else can be drawn. `navigator.share` is called with `files` only. The file name comes from the design name. |
+| BR-29 | No share endpoint, table, or log line. The PWA shows nothing when the share promise resolves, because that doesn't mean anything was sent. |
+| BR-30 | Nothing to enforce: a shared picture is a file outside the app. A revoke, a design edit, or deleting the child changes Sticker Bank's data only. |
 
 ### 15.3 Priorities
 
 - **Must:** all built in v1.
 - **Should:** fully designed in this document, and built in v1 if time allows (§18).
-- **Could:** room is left for them, but they aren't built. FR-1.4 uses `child.archived_at`. FR-3.6 uses `revision_task.days_mask`. FR-11.14 uses the `REVERSED` status. FR-12.11 uses `sticker_revocation.note`. FR-2.7 templates are static frontend data. FR-5.7 and FR-9.3 only read existing data. FR-7.12 is no longer a Could: a chore assigned as done already delivers it (FR-13.11), and the `BONUS` source once reserved for it stays unused.
+- **Could:** room is left for them, but they aren't built. FR-1.4 uses `child.archived_at`. FR-3.6 uses `revision_task.days_mask`. FR-11.14 uses the `REVERSED` status. FR-12.11 uses `sticker_revocation.note`. FR-2.7 templates are static frontend data. FR-5.7 and FR-9.3 only read existing data. FR-7.12 is no longer a Could: a chore assigned as done already delivers it (FR-13.11), and the `BONUS` source once reserved for it stays unused. FR-14.11 would reuse `ShareButton` on the pick screen, and FR-14.14 would add a nullable `child.sharing_enabled` (§6.10, §9.10).
 
 ## 16. Interpretations of the FDD
 
@@ -1912,6 +2022,16 @@ The FDD doesn't settle these points. This design makes the following choices.
 | I-37 | How long a Missed chore stays listed | On the Chores page through the 30th day after its due date (`due_date >= today − 30`). A chore is only Missed from the day after its due date, so that is 30 days of being listed. After that it appears only in History, on its due date. Nothing is deleted: the cut-off is a filter on the list, not a job. | FR-13.7 |
 | I-38 | What counts as a new chore | New to this device. The PWA remembers, per child, which chores it has announced, so a chore is announced once on each device, when it first shows up there: at a poll, or when the app is next opened. Several new chores share one announcement. A chore that is already finished is never announced. The device forgets a chore once it has left the chart, so a chore that comes back after a later revoke is announced again. One that comes back the same day is not. | FR-13.14 |
 | I-39 | A chore assigned as done already | An ordinary chore whose tasks were all checked by the parent and whose sticker was earned at once, with `finish_mode = TAPPED`. It takes no due date and skips the limit. It shows as finished on the child's chart for the rest of the day, with its "Pick your sticker!" button. It can be revoked like any other, which puts it on the chart as a chore to do unless the parent removes it in the same step (FR-13.24). | FR-13.11, FR-7.12 |
+| I-40 | How big and how sharp the picture is | A 1080 × 1080 PNG. The Fluent Emoji 3D sources are 256 px, and that set has no larger version, so the artwork is drawn at 512 px, an exact 2× enlargement, with room around it for the text. That fills about half the width of a phone held upright. See OQ-8. | FR-14.6 |
+| I-41 | The "plain cheerful background" | The app's own yellow with a white card, the same for every child. The child's theme color isn't used: the picture should look the same whoever shares it, and BR-28 lists everything that may be in it. | FR-14.5, BR-28 |
+| I-42 | Which date, and how it is written | The sticker's `chart_date`, the date the Sticker Book shows: the routine's day, or the day a chore was finished (FR-13.21). For a past day a parent fixed later, that is the day the routine was for, not the day of the fix. It is written the way the Sticker Book writes it, in English like the rest of the app, without the weekday. | FR-14.5 |
+| I-43 | The "earned for" name | The routine or chore name and icon saved with the sticker when it was earned (I-9), which is what the Sticker Book shows. So a routine renamed since then appears under its old name, and a deleted routine still appears, because the snapshot outlives it. The row is left out only when a sticker has no saved name. | FR-14.5, FR-14.7 |
+| I-44 | How the switch is enforced | By the PWA not showing the button. The server has no share action to refuse, and the picture holds nothing that the open Sticker Book response doesn't already give Child Mode. | FR-14.12 |
+| I-45 | "The device's familiar share symbol" | Apple's box-with-arrow on iOS, iPadOS, and macOS, and the three linked dots everywhere else, always with the word "Share" beside it. | FR-14.1 |
+| I-46 | Where a saved picture goes | Wherever that browser puts downloads, which the app can't choose or see. So the message says "Picture saved!" and doesn't name a place. | FR-14.9 |
+| I-47 | A response with no sharing flag | Counts as off. During a rolling update an old pod answers `bootstrap` without the field, and hiding the button for a few seconds is better than showing it to a family that turned sharing off. | FR-14.12 |
+| I-48 | Text sent with the picture | None. Everything is drawn into the picture (FR-14.6), and a share with text or a link can make a chat app drop the file, or put the deployment's address in the chat. | FR-14.2, BR-28 |
+| I-49 | When the picture is made | When the sticker is opened, so the tap on Share can hand it over at once (§9.10). The FDD's "makes a picture" on tap is met from the child's side: one tap, and the share sheet opens. A sticker that is opened and never shared costs one unused render. | FR-14.2 |
 
 ## 17. Open Questions
 
@@ -1924,6 +2044,7 @@ The FDD doesn't settle these points. This design makes the following choices.
 | OQ-5 | Confirm I-2 (the "Stickers to pick" tray, which also holds auto-finished stickers) and I-3 (an edit can make a routine Ready to finish). | As written |
 | OQ-6 | Confirm I-16 (designs on revoked stickers can't be deleted). | As written |
 | OQ-7 | Confirm I-22 (lazy settlement at the first request after midnight, instead of a scheduled job). | As written |
+| OQ-8 | Is artwork enlarged 2× (256 px sources drawn at 512 px) sharp enough in a chat, or should the picture use redrawn or vector artwork for stickers? (I-40) | As written. Check on a real phone in M8 before deciding. |
 
 ## 18. Implementation Plan
 
@@ -1939,3 +2060,4 @@ The FDD doesn't settle these points. This design makes the following choices.
 | **M5** History and hardening | Calendar, offline state, update flow, accessibility pass, end-to-end suite, runbooks | Every Must is done, and end-to-end tests pass on iPad and phone profiles |
 | **M6** Remaining Shoulds | FR-2.5, FR-2.6, FR-4.5, FR-5.6, FR-6.4, FR-6.5, FR-6.11, FR-9.2, FR-10.8, FR-10.9, FR-11.6, FR-11.11–11.13, FR-11.17, FR-11.18, FR-12.9, FR-12.10 | All tested |
 | **M7** Chores | `V6` migration, the `chore/` package, the source-aware earn step, chore task check and undo, finish, and revoke, assigning as done already, settlement at the due date, `chores` in the chart response, chore cards after the routines with the due hint and the new-chore toast, the family Chores page and form with recent chores, the mock API and demo data: every Must (FR-13.1–13.8, FR-13.11, FR-13.13–13.21, FR-13.23–13.25, and with them FR-7.12). Then the Shoulds: FR-13.9, FR-13.10, FR-13.12, FR-13.22, FR-13.26. | A parent can assign a chore, or assign one as done already, the child can finish it and pick a sticker, it carries over or is Missed as specified, a revoke puts it back with the same choices or removes it, and the BR-20 to BR-26 and chore concurrency tests pass |
+| **M8** Sharing | `V8` migration, `childSharingEnabled` in bootstrap and settings, `web-share=(self)` in `Permissions-Policy`, the `share/` module (layout, canvas drawing, share or save), the Share button on an opened Sticker Book sticker, the Settings toggle, the mock API: every Must (FR-14.1–14.10, FR-14.12). Then the Should: FR-14.13 (share buttons in History and Chores). FR-14.11 and FR-14.14 are not built. | A child can open a sticker, tap Share, and send a picture showing the sticker, what it was earned for, and the date from a real iPhone and Android phone; a browser with no share sheet saves the picture instead; a parent can switch sharing off for every device; the BR-27 to BR-29 tests pass; and OQ-8 is answered |

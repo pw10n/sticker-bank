@@ -4,9 +4,9 @@
 |---|---|
 | **Product** | Sticker Bank: a sticker / reward chart for young children |
 | **Document** | Functional Design Document |
-| **Version** | 1.6 |
+| **Version** | 1.7 |
 | **Status** | Draft |
-| **Date** | 2026-11-28 |
+| **Date** | 2026-12-01 |
 
 > **Scope note:** This document covers **functional** behavior only. Technology choices, architecture, data storage, and APIs are covered in a separate technical design document.
 
@@ -28,6 +28,7 @@
 | 1.4 | 2026-10-17 | The child switcher shows names: the current child's name is always visible, and opening the switcher lists every child by name (FR-1.6). |
 | 1.5 | 2026-11-26 | Added **chores**: one-off jobs a parent assigns to a child outside any routine (§6.13). A chore has a name, an icon, and one or more tasks. It stays on the Daily Chart until it is finished, removed, or its optional due date passes. Finishing it earns one sticker through the same I'm Done! step and Sticker Pick as a routine, and a parent revokes that sticker by unchecking a task in the finished chore. A chore can also be assigned as done already, which is now how a sticker is awarded by hand (FR-7.12). New flow §5.6, FR-13.1 to FR-13.26, BR-20 to BR-26, D-16 to D-19. Replaces "no standalone tasks" (D-4). |
 | 1.6 | 2026-11-28 | Added a built-in **Holidays** sticker pack: twelve winter-holiday stickers, on by default, that a parent can turn off as a pack like any other (FR-10.11). |
+| 1.7 | 2026-12-01 | Added **sharing a sticker**: a share icon on a sticker in the Sticker Book makes a picture of it and hands it to the phone's own share sheet, so the child can send it in a chat app (§6.14). The picture shows the sticker, what it was earned for, and the date, but never the child's name. The app sends nothing itself, and sharing never spends or changes the sticker. A parent can turn sharing off. New flow §5.7, FR-14.1 to FR-14.14, BR-27 to BR-30, D-20 to D-23. |
 
 ---
 
@@ -40,7 +41,7 @@ Sticker Bank is a reward chart app for young children. Parents set up **routines
 | Role | Description | Typical actions |
 |---|---|---|
 | **Parent** | Sets up and runs the app day to day. | Manage children, routines, tasks, schedules, and the Sticker Library. Assign one-off chores. Complete Prize Requests. Review history and earned stickers. Revoke a sticker if a task wasn't really done. Fix mistakes. |
-| **Child** | Toddler or young child, usually guided by a parent. | Taps tasks to mark them done, then taps I'm Done! when a routine or chore is complete. Picks a sticker. Looks at their Sticker Book. Picks stickers to spend on a prize. |
+| **Child** | Toddler or young child, usually guided by a parent. | Taps tasks to mark them done, then taps I'm Done! when a routine or chore is complete. Picks a sticker. Looks at their Sticker Book. Shares a picture of a sticker. Picks stickers to spend on a prize. |
 | **Admin** | Runs the deployment (usually a parent with technical access). Not a day-to-day user. | Resets the family's PIN when it's forgotten. |
 
 ## 3. Assumptions
@@ -71,6 +72,9 @@ Sticker Bank is a reward chart app for young children. Parents set up **routines
 | **Sticker Book** | The child's collection of every sticker earned, including spent ones. |
 | **Sticker status** | Each earned sticker is **Available** (can be spent), **Pending** (part of an open Prize Request), or **Used** (spent on a prize). |
 | **Revoke** | A parent action (Parent Mode only) that unchecks a completed task in a routine that already earned its sticker. The sticker is removed (un-earned) until every task in the routine is done again. Unchecking a task in a finished chore revokes its sticker in the same way. |
+| **Share** | Making a picture of one earned sticker and handing it to the device's own share sheet, so it can be sent in a chat app. Sharing sends a copy of the picture. The sticker stays in the Sticker Book and is not spent. |
+| **Sticker picture** | The image made when a sticker is shared: the sticker's artwork and name, the routine or chore it was earned for, and the date it was earned. It never shows the child's name or avatar (FR-14.5). |
+| **Share sheet** | The phone or tablet's own "send to" menu, listing the chat and other apps on that device. It belongs to the device, not to Sticker Bank. |
 | **Prize Request** | A record started by the child (or by the parent for the child), listing the stickers to spend. The parent completes it by writing down the prize given, or cancels it. |
 
 ## 5. Key User Flows
@@ -172,6 +176,18 @@ stateDiagram-v2
 
 Only a **Finished** chore has earned a sticker. An Open chore may have some of its tasks checked. A chore with no due date is never Missed.
 
+### 5.7 Sharing a Sticker
+
+1. The child opens the Sticker Book and taps a sticker. It opens large, as it does today.
+2. The child taps the **share icon**.
+3. The app makes a **sticker picture** and opens the phone's share sheet with it.
+4. The child, or a grown-up helping, picks a chat app and a person, and sends the picture from that app.
+5. The share sheet closes and the child is back on the same sticker. Nothing about the sticker has changed.
+
+Sticker Bank's part ends at step 3. It doesn't know which app was picked, who the picture went to, or whether it was sent at all. If the share sheet is closed without picking anything, nothing happens and no message is shown.
+
+On a device that has no share sheet for pictures, the share icon saves the sticker picture to the device instead, so it can be attached in a chat app by hand (FR-14.9).
+
 ## 6. Functional Requirements
 
 Priority: **M** = Must (v1 / MVP), **S** = Should (v1 if time allows), **C** = Could (later)
@@ -269,8 +285,8 @@ Priority: **M** = Must (v1 / MVP), **S** = Should (v1 if time allows), **C** = C
 
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-8.1 | By default the app opens in **Child Mode**: Daily Chart, marking tasks, the Sticker Book, and the **Get a Prize** screen only. | M |
-| FR-8.2 | Setup and management screens (children, routines, tasks, schedules, chores, Sticker Library, Prize Requests, sticker review and revocation, settings) require **Parent Mode**. | M |
+| FR-8.1 | By default the app opens in **Child Mode**: Daily Chart, marking tasks, the Sticker Book (with sharing a sticker, §6.14, unless a parent has turned it off), and the **Get a Prize** screen only. | M |
+| FR-8.2 | Setup and management screens (children, routines, tasks, schedules, chores, Sticker Library, Prize Requests, sticker review and revocation, settings, including the sharing setting, FR-14.12) require **Parent Mode**. | M |
 | FR-8.3 | Entering Parent Mode requires the **parent PIN** (4 digits). | M |
 | FR-8.4 | Parent Mode turns itself off after a period of inactivity or when the parent exits it. | S |
 | FR-8.5 | On first launch, the parent must create a PIN (entered twice to confirm) before setting anything else up. | M |
@@ -409,6 +425,34 @@ A chore is a one-off job that a parent assigns to one child, outside any routine
 |---|---|---|
 | FR-13.26 | The parent's History (FR-9.1) shows, for each day, the chores finished that day and the chores Missed that day, with the tasks that were checked. Today also shows the chores still to do. Chores that were finished automatically are marked (FR-6.11). | S |
 
+### 6.14 Sharing Stickers
+
+A child can show off a sticker they earned by sending a picture of it to someone, such as a grandparent, in a chat app on the phone. Sticker Bank only makes the picture and hands it to the phone's share sheet. It has no contacts, no accounts, and no messaging of its own (A-2), and it sends nothing anywhere itself.
+
+#### Child side: sharing from the Sticker Book
+
+| ID | Requirement | Pri |
+|---|---|---|
+| FR-14.1 | When a sticker in the Sticker Book is opened (tapped, so it shows large), it has a **share icon**. The icon is the device's familiar share symbol with a short label ("Share"), sized for a toddler (A-4, A-5), and set apart from the Close button so one isn't hit for the other. | M |
+| FR-14.2 | Tapping the share icon makes a **sticker picture** of that one sticker and opens the device's **share sheet** with it. From there the picture is sent with whatever chat app is picked. One tap on the icon is all Sticker Bank asks for: there is no extra screen, no caption to type, and no confirmation. | M |
+| FR-14.3 | Any sticker in the Sticker Book can be shared, whatever its status: **Available**, **Pending**, or **Used**. A sticker that is not in the book can't be shared: one that is still unclaimed (FR-7.10), or one that was revoked (FR-12.3). | M |
+| FR-14.4 | Sharing **changes nothing**. The sticker keeps its status and its place in the Sticker Book, the counts stay the same (FR-7.6), and it can still be spent. The same sticker can be shared any number of times (BR-27). | M |
+| FR-14.5 | The **sticker picture** shows the sticker's artwork, large, with its name underneath, on a plain cheerful background, with a small Sticker Bank mark in a corner. Below the name it shows **what the sticker was earned for**, as the routine's or chore's icon and name (e.g. 🪥 "Earned for Bedtime Routine"), and **the date it was earned** (e.g. "December 1, 2026"), the same two details the Sticker Book shows for the sticker (FR-7.5, FR-13.21). If the routine has since been deleted (FR-2.3) and its name is no longer known, that line is left out. The picture shows **nothing else**: not the child's name or avatar, not the tasks, not its status, and not any prize it went toward (BR-28). A Used or Pending sticker is drawn in full color with no "used" or "waiting" mark. | M |
+| FR-14.6 | The sticker picture is an ordinary still image that every common chat app accepts as a photo. It is square and sharp enough to look good full-screen on a phone. The name, what it was earned for, and the date are drawn into the picture, so they arrive even in a chat app that drops any text sent along with a photo. | M |
+| FR-14.7 | The picture shows the sticker's artwork and name as they are in the Sticker Library at the moment of sharing (FR-10.4), and the routine's or chore's name as the Sticker Book shows it at that moment. A picture that was already sent doesn't change afterward. | M |
+| FR-14.8 | When the share sheet closes, the child is back on the same opened sticker, whether the picture was sent or the sheet was dismissed. Dismissing it is not an error and shows no message. Sticker Bank shows no "Sent!" message either, because it can't know whether anything was sent (BR-29). | M |
+| FR-14.9 | On a device or browser with no share sheet for pictures, the share icon **saves the sticker picture** to the device instead, and a short message says so (e.g. "Saved to your pictures"). The icon and label change to show saving, not sharing. | M |
+| FR-14.10 | If the picture can't be made or handed over, the app shows a short, friendly message (e.g. "Couldn't share that one. Try again!") and stays on the sticker. | M |
+| FR-14.11 | Right after a Sticker Pick, once the new sticker has been stuck in the book (FR-7.8), the child is offered the same share icon for the sticker just picked. | C |
+
+#### Parent side
+
+| ID | Requirement | Pri |
+|---|---|---|
+| FR-14.12 | Parent Mode's settings include a **"Children can share stickers"** switch for the whole family. It is **on** by default. When it is off, no share icon is shown anywhere in Child Mode. | M |
+| FR-14.13 | A parent can share a sticker too: in Parent Mode, opening a sticker in a child's Sticker Book or in the sticker review (FR-12.1) shows the same share icon, which works the same way and makes the same picture. This works even when sharing is turned off for children (FR-14.12). | S |
+| FR-14.14 | The sharing switch can be set per child instead of for the whole family (e.g. on for an older sibling, off for a toddler). | C |
+
 ## 7. Business Rules
 
 | ID | Rule |
@@ -439,6 +483,10 @@ A chore is a one-off job that a parent assigns to one child, outside any routine
 | BR-24 | A chore belongs to exactly one child and to no routine. A chore assigned to several children is a separate, independent chore for each of them (FR-13.10). Deleting a child deletes their chores. |
 | BR-25 | A Missed chore earns nothing, however many of its tasks were done. Its tasks can't be checked and it can't be finished. A parent can put it back on the chart by giving it a new due date, or none (FR-13.5). |
 | BR-26 | **Chore limits.** A child can have at most **5 unfinished chores** at a time, and a chore has at most **6 tasks**. The limit of 5 applies when a parent assigns a chore or reopens a Missed one. A chore assigned as done already doesn't count (FR-13.11), and a revoke may put a finished chore back on the chart above the limit. |
+| BR-27 | **Sharing is not spending.** Sharing a sticker sends a copy of its picture and never changes the sticker: not its status, not the counts, and not any Prize Request. A sticker can be shared any number of times, in any status. A shared picture has no value and can't be spent, by the child or by whoever receives it (BR-12). |
+| BR-28 | **The sticker picture never names the child.** It shows only the sticker's artwork and name, the routine or chore it was earned for (icon and name), the date it was earned, and the Sticker Bank mark. The child's name and avatar, the tasks, the sticker's status, prizes, and the address of the family's deployment are never in the picture or in anything sent along with it. Sticker, routine, and chore names are whatever the parent typed (FR-2.1, FR-10.4, FR-13.1), so a name that includes the child's name or another private detail will appear in the picture as written. |
+| BR-29 | **Sticker Bank sends nothing itself.** It makes the picture and hands it to the device's share sheet. Choosing the app and the person, and sending, all happen outside Sticker Bank. The app keeps no record that a sticker was shared, with whom, or how often, and nothing about sharing appears in History. |
+| BR-30 | **A sent picture can't be taken back.** Revoking a sticker (§6.12), retiring or editing its design, or deleting the child removes or changes it in Sticker Bank only. Copies of the picture already sent stay wherever they were sent. |
 
 ## 8. Out of Scope (v1)
 
@@ -456,6 +504,12 @@ A chore is a one-off job that a parent assigns to one child, outside any routine
 - Chores shared between children, or given to whichever child does them first
 - A parent's approval before a chore earns its sticker
 - Chores worth more than one sticker
+- Sending a sticker from inside Sticker Bank: contacts, friends, or posting straight to a chat or social platform (the device's share sheet does the sending)
+- A link or public page for a sticker or a Sticker Book (the deployment is private to the family, A-1)
+- Giving or trading a sticker: a shared picture is a copy, and the sticker stays with the child who earned it
+- A record of what was shared, or a parent's approval before each share
+- Sharing several stickers at once, or the whole Sticker Book as one picture
+- Sticker packs made for a chat platform's own sticker feature, and animated stickers
 
 ## 9. Decision Log
 
@@ -480,6 +534,10 @@ A chore is a one-off job that a parent assigns to one child, outside any routine
 | D-17 | Finishing a chore | The same **I'm Done!** confirmation as a routine, with no parent approval, so the child is rewarded right away. The parent's revoke is the safety net. A chore carries over, so the end of an ordinary day settles nothing: its checked tasks are still checked tomorrow, and the child can tap I'm Done! then. It is finished automatically only at the end of its due date, the one moment a forgotten tap would otherwise cost the sticker. This also keeps one stray tap on a single-task chore from earning a sticker at midnight. | FR-13.15, FR-13.16, FR-13.20, FR-13.23, BR-21 |
 | D-18 | Chores on the Daily Chart | After the routines, with a newly assigned chore added at the end and announced by a sound and a message. The routines keep their place, and a chore that arrives never moves a task under the child's finger. | FR-13.13, FR-13.14 |
 | D-19 | Rewarding something already done | The parent assigns a chore as done already: one step that names the deed and earns the sticker. This replaces a separate hand-awarded bonus sticker, so every sticker still has a routine or a chore behind it and is revoked the same way. | FR-13.11, FR-7.12 |
+| D-20 | How a sticker is shared | As a picture handed to the device's own share sheet. Sticker Bank has no accounts, no contacts, and no way to be reached from outside the family's network (A-1, A-2), so it can't send to anyone itself and a link back to it would open for no one. A picture works in every chat app the family already uses, and the person receiving it needs nothing installed. | FR-14.2, FR-14.6, BR-29 |
+| D-21 | What the picture shows | The sticker, its name, what it was earned for, and the date, so the picture tells the whole story on its own ("a Happy Whale for the Bedtime Routine on December 1"). It leaves the family's hands the moment it is sent, so it never shows the child's name or avatar: whoever sends it is already known to the person receiving it. Routine and chore names are the parent's own words and are shown as written. Used and Pending stickers are drawn like any other, because the picture is about what the child earned, not about whether it has been spent. | FR-14.5, BR-28 |
+| D-22 | Sharing and the sticker's value | Sharing is showing, not giving. The sticker stays in the book with the same status, can still be spent, and can be shared again. This keeps stickers as currency (BR-12) and means a stray tap on the share icon can never cost the child anything. | FR-14.3, FR-14.4, BR-27 |
+| D-23 | Who controls sharing | The child shares from Child Mode with no PIN, as asked: the feature is the child's own "look what I got!". The share sheet does lead out of the app to the phone's chat apps, so a parent can turn sharing off for the family with one switch. It is on by default. No per-share approval and no record of shares: the device's share sheet and chat apps are outside the app's control either way, and a sent picture never names the child (D-21). | FR-14.1, FR-14.12, BR-29 |
 
 ## 10. Future Considerations
 
@@ -504,6 +562,12 @@ A chore is a one-off job that a parent assigns to one child, outside any routine
 - Separate caregiver profiles with their own PIN and a record of who approved what.
 - Gentle reminders (e.g. "Bedtime routine starts in 10 min").
 - Weekly progress summary.
+
+**Sharing**
+- A sticker pack for a chat platform's own sticker feature, made from the stickers a child has earned.
+- A "my week" picture: every sticker earned this week on one card.
+- The child's first name on the picture, if a parent turns it on.
+- Sharing a prize the child got ("I saved 10 stickers for ice cream!").
 
 **Chores**
 - A parent's approval before a chore earns its sticker, for older children.
