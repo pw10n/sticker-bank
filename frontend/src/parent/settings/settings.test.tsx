@@ -61,6 +61,26 @@ describe('Children can share stickers toggle', () => {
     expect(body).toMatchObject({ childSharingEnabled: false })
     await waitFor(() => expect(bootstraps).toBeGreaterThan(before))
   })
+
+  it('leaves the key out when the toggle is untouched, and sends the new value when flipped', async () => {
+    const user = userEvent.setup()
+    const bodies: Record<string, unknown>[] = []
+    server.use(
+      http.put('*/api/parent/settings', async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ timeZone: 'UTC', parentIdleTimeoutSeconds: 300, pinSetAt: null, lastPinReset: null, childSharingEnabled: true })
+      }),
+    )
+    setup()
+    const toggle = await screen.findByRole('switch', { name: 'Children can share stickers' })
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect('childSharingEnabled' in bodies[0]).toBe(false)
+    await user.click(toggle)
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+    await waitFor(() => expect(bodies).toHaveLength(2))
+    expect(bodies[1].childSharingEnabled).toBe(false)
+  })
 })
 
 function fakeBootstrap() {
