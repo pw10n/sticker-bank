@@ -19,7 +19,7 @@ class SecurityHeadersFilter : OncePerRequestFilter() {
         )
         response.setHeader("X-Content-Type-Options", "nosniff")
         response.setHeader("Referrer-Policy", "no-referrer")
-        response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), web-share=(self)")
         if (request.isSecure) response.setHeader("Strict-Transport-Security", "max-age=31536000")
         chain.doFilter(request, response)
     }

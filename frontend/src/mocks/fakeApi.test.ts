@@ -463,3 +463,40 @@ describe('finish step (FR-6.6 to FR-6.11)', () => {
     })
   })
 })
+
+describe('fake settings: childSharingEnabled', () => {
+  const base = { timeZone: 'UTC', parentIdleTimeoutSeconds: 300 }
+
+  it('defaults to on in bootstrap and settings', () => {
+    resetFakeApi()
+    expect(fake.getSettings().childSharingEnabled).toBe(true)
+    expect(fake.getBootstrap().childSharingEnabled).toBe(true)
+  })
+
+  it('keeps the stored value when absent or null', () => {
+    resetFakeApi()
+    fake.updateSettings({ ...base, childSharingEnabled: false })
+    expect(fake.updateSettings(base).childSharingEnabled).toBe(false)
+    expect(fake.updateSettings({ ...base, childSharingEnabled: null }).childSharingEnabled).toBe(false)
+  })
+
+  it('sets it with false and true, and bootstrap follows', () => {
+    resetFakeApi()
+    expect(fake.updateSettings({ ...base, childSharingEnabled: false }).childSharingEnabled).toBe(false)
+    expect(fake.getBootstrap().childSharingEnabled).toBe(false)
+    expect(fake.updateSettings({ ...base, childSharingEnabled: true }).childSharingEnabled).toBe(true)
+  })
+
+  it('rejects a non-boolean and changes nothing', () => {
+    resetFakeApi()
+    expect(code(() => fake.updateSettings({ ...base, childSharingEnabled: 'no' }))).toMatch(/^4\d\d /)
+    expect(code(() => fake.updateSettings({ ...base, childSharingEnabled: 0 }))).toMatch(/^4\d\d /)
+    expect(fake.getSettings().childSharingEnabled).toBe(true)
+  })
+
+  it('resets to on', () => {
+    fake.updateSettings({ ...base, childSharingEnabled: false })
+    resetFakeApi()
+    expect(fake.getSettings().childSharingEnabled).toBe(true)
+  })
+})

@@ -91,6 +91,7 @@ export interface FakeSettings {
   pinSetAt: string | null
   timeZone: string
   idleTimeoutSeconds: number
+  childSharingEnabled: boolean
   failedAttempts: number
   lockedUntil: number | null
 }
@@ -315,6 +316,7 @@ function createState(): FakeState {
       pinSetAt: null,
       timeZone: 'UTC',
       idleTimeoutSeconds: 300,
+      childSharingEnabled: true,
       failedAttempts: 0,
       lockedUntil: null,
     },
@@ -578,7 +580,7 @@ export function getBootstrap(): Bootstrap {
     pendingPrizeRequestCount: state.prizeRequests.filter((r) => r.status === 'PENDING').length,
     parentIdleTimeoutSeconds: state.settings.idleTimeoutSeconds,
     appVersion: 'mock',
-    childSharingEnabled: true, // contract stub: task F2 stores and updates this
+    childSharingEnabled: state.settings.childSharingEnabled,
   }
 }
 
@@ -672,7 +674,7 @@ export function getSettings(): Settings {
     parentIdleTimeoutSeconds: state.settings.idleTimeoutSeconds,
     pinSetAt: state.settings.pinSetAt,
     lastPinReset: null,
-    childSharingEnabled: true, // contract stub: task F2 stores and updates this
+    childSharingEnabled: state.settings.childSharingEnabled,
   }
 }
 
@@ -681,9 +683,14 @@ export function updateSettings(body: unknown): Settings {
   const c = new Check(o)
   const timeZone = c.str('timeZone', 64)
   const idle = c.int('parentIdleTimeoutSeconds', 60, 3600)
+  const sharing = o.childSharingEnabled
+  if (sharing !== undefined && sharing !== null && typeof sharing !== 'boolean') {
+    c.errors.push({ field: 'childSharingEnabled', message: 'must be true or false' })
+  }
   c.done()
   state.settings.timeZone = timeZone
   state.settings.idleTimeoutSeconds = idle
+  if (typeof sharing === 'boolean') state.settings.childSharingEnabled = sharing
   return getSettings()
 }
 

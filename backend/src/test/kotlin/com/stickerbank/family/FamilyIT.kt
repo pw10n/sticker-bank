@@ -206,4 +206,48 @@ class FamilyIT {
             .andExpect(jsonPath("$.pendingPrizeRequestCount").value(0))
             .andExpect(jsonPath("$.parentIdleTimeoutSeconds").value(300))
     }
+
+    @Test
+    fun `bootstrap carries childSharingEnabled, on by default`() {
+        mvc.perform(get("/api/bootstrap")).andExpect(status().isOk).andExpect(jsonPath("$.childSharingEnabled").value(true))
+    }
+
+    @Test
+    fun `settings update turns child sharing off and on again`() {
+        fixtures.setPin("1234")
+        val cookie = cookieOf(unlock("1234"))
+        mvc.perform(get("/api/parent/settings").cookie(cookie)).andExpect(jsonPath("$.childSharingEnabled").value(true))
+        json(put("/api/parent/settings"), """{"timeZone":"UTC","parentIdleTimeoutSeconds":300,"childSharingEnabled":false}""", cookie)
+            .andExpect(status().isOk).andExpect(jsonPath("$.childSharingEnabled").value(false))
+        mvc.perform(get("/api/bootstrap")).andExpect(jsonPath("$.childSharingEnabled").value(false))
+        json(put("/api/parent/settings"), """{"timeZone":"UTC","parentIdleTimeoutSeconds":300,"childSharingEnabled":true}""", cookie)
+            .andExpect(status().isOk).andExpect(jsonPath("$.childSharingEnabled").value(true))
+        mvc.perform(get("/api/bootstrap")).andExpect(jsonPath("$.childSharingEnabled").value(true))
+    }
+
+    @Test
+    fun `settings update without the field, or with null, keeps the stored value`() {
+        fixtures.setPin("1234")
+        val cookie = cookieOf(unlock("1234"))
+        json(put("/api/parent/settings"), """{"timeZone":"UTC","parentIdleTimeoutSeconds":300,"childSharingEnabled":false}""", cookie)
+            .andExpect(status().isOk)
+        json(put("/api/parent/settings"), """{"timeZone":"America/Los_Angeles","parentIdleTimeoutSeconds":600}""", cookie)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.timeZone").value("America/Los_Angeles"))
+            .andExpect(jsonPath("$.childSharingEnabled").value(false))
+        json(put("/api/parent/settings"), """{"timeZone":"UTC","parentIdleTimeoutSeconds":300,"childSharingEnabled":null}""", cookie)
+            .andExpect(status().isOk).andExpect(jsonPath("$.childSharingEnabled").value(false))
+        json(put("/api/parent/settings"), """{"timeZone":"UTC","parentIdleTimeoutSeconds":300,"childSharingEnabled":true}""", cookie)
+            .andExpect(status().isOk)
+        json(put("/api/parent/settings"), """{"timeZone":"UTC","parentIdleTimeoutSeconds":300}""", cookie)
+            .andExpect(status().isOk).andExpect(jsonPath("$.childSharingEnabled").value(true))
+    }
+
+    @Test
+    fun `changing child sharing needs a parent session`() {
+        fixtures.setPin("1234")
+        json(put("/api/parent/settings"), """{"timeZone":"UTC","parentIdleTimeoutSeconds":300,"childSharingEnabled":false}""")
+            .andExpect(status().isUnauthorized)
+        mvc.perform(get("/api/bootstrap")).andExpect(jsonPath("$.childSharingEnabled").value(true))
+    }
 }
