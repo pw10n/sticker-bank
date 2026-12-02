@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { isApiError } from '../../api/errors'
 import {
@@ -19,6 +19,7 @@ import { useMode } from '../../app'
 import { Button, Sheet, Spinner } from '../../ui'
 import { dayLabel } from './dates'
 import { StateBadge } from './StateBadge'
+import { StickerShare } from './StickerShare'
 import { RevokeSheet, USED_EXPLANATION } from '../shared/RevokeSheet'
 
 type Props = {
@@ -38,7 +39,7 @@ const STATUS_LABEL: Record<StickerStatus, string> = {
 }
 
 
-function StickerReview({ sticker }: { sticker: ChartSticker }) {
+function StickerReview({ sticker, action }: { sticker: ChartSticker; action?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center gap-3" data-testid="sticker-review">
       {sticker.design ? (
@@ -68,6 +69,7 @@ function StickerReview({ sticker }: { sticker: ChartSticker }) {
           )}
         </div>
       </div>
+      {action && <div className="ml-auto">{action}</div>}
     </div>
   )
 }
@@ -96,6 +98,8 @@ export function DayDetail({ childId, childName, date, onClose, onChanged }: Prop
   const finish = useFinishRoutine(childId, date)
   const skip = useSkipRoutine()
   const unskip = useUnskipRoutine()
+  // `toggle.isPending` only updates after a render, so two taps in the same tick would both pass it.
+  const toggling = useRef(false)
   const [pickInfo, setPickInfo] = useState<PickInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [revokeTarget, setRevokeTarget] = useState<RevokeTarget | null>(null)
@@ -175,11 +179,15 @@ export function DayDetail({ childId, childName, date, onClose, onChanged }: Prop
     setNote(null)
     // One toggle at a time: an earlier response must not overwrite a later optimistic update,
     // and only the latest mutate() call's callbacks run, so the final pick must not be dropped.
-    if (toggle.isPending) return
+    if (toggle.isPending || toggling.current) return
+    toggling.current = true
     setError(null)
     toggle.mutate(
       { taskId, date, done },
       {
+        onSettled: () => {
+          toggling.current = false
+        },
         onSuccess: () => onChanged(),
         onError: (e) => {
           if (isApiError(e, 'REVOKE_CONFIRMATION_REQUIRED')) {
@@ -301,7 +309,12 @@ export function DayDetail({ childId, childName, date, onClose, onChanged }: Prop
                   {ready ? "All tasks done. Waiting for I'm Done!" : `${r.doneCount} of ${r.taskCount} done`}
                 </p>
               )}
-              {r.sticker && <StickerReview sticker={r.sticker} />}
+              {r.sticker && (
+                <StickerReview
+                  sticker={r.sticker}
+                  action={<StickerShare sticker={r.sticker} name={r.name} iconKey={r.iconKey} chartDate={date} />}
+                />
+              )}
               {locked && (
                 <p className="mb-2 text-sm font-bold">
                   🔒 Sticker earned — locked. To remove the sticker, uncheck a done task.
@@ -383,7 +396,12 @@ export function DayDetail({ childId, childName, date, onClose, onChanged }: Prop
                     {c.doneCount} of {c.taskCount} done
                     {c.dueDate ? ` · Due ${dayLabel(c.dueDate)}` : ''}
                   </p>
-                  {c.sticker && <StickerReview sticker={c.sticker} />}
+                  {c.sticker && (
+                    <StickerReview
+                      sticker={c.sticker}
+                      action={<StickerShare sticker={c.sticker} name={c.name} iconKey={c.iconKey} chartDate={date} />}
+                    />
+                  )}
                   {finished && (
                     <p className="mb-2 text-sm font-bold">
                       🔒 Sticker earned — locked. To remove the sticker, uncheck a done task.

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { isApiError } from '../../api/errors'
 import {
@@ -16,6 +16,7 @@ import { Artwork } from '../../artwork'
 import { Button, Card, ConfirmDialog, EmptyState, PageHeader, Select, Spinner } from '../../ui'
 import { dayLabel } from '../history/dates'
 import { StateBadge } from '../history/StateBadge'
+import { StickerShare } from '../history/StickerShare'
 import { RevokeSheet, USED_EXPLANATION } from '../shared/RevokeSheet'
 import { ChoreFormSheet, type ChoreFormMode } from './ChoreForm'
 import { STATUS_LABEL, dueText } from './choreUtils'
@@ -395,7 +396,7 @@ function ClosedList({
   )
 }
 
-function StickerReview({ sticker }: { sticker: ChartSticker }) {
+function StickerReview({ sticker, action }: { sticker: ChartSticker; action?: ReactNode }) {
   return (
     <div className="flex items-center gap-3" data-testid="sticker-review">
       {sticker.design ? (
@@ -421,6 +422,7 @@ function StickerReview({ sticker }: { sticker: ChartSticker }) {
           )}
         </div>
       </div>
+      {action && <div className="ml-auto">{action}</div>}
     </div>
   )
 }
@@ -458,7 +460,20 @@ function ClosedChoreCard({
           {childName}
           {when ? ` · ${finished ? 'Finished' : 'Missed'} ${dayLabel(when)}` : ''}
         </p>
-        {sticker && <StickerReview sticker={sticker} />}
+        {sticker && (
+          <StickerReview
+            sticker={sticker}
+            action={
+              <StickerShare
+                lazy
+                sticker={sticker}
+                name={chore.name}
+                iconKey={chore.iconKey}
+                chartDate={chore.closedOn ?? chore.dueDate}
+              />
+            }
+          />
+        )}
         {finished && (
           <p className="text-sm font-bold">🔒 Sticker earned — locked. To remove the sticker, uncheck a done task.</p>
         )}

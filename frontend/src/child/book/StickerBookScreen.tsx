@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useBootstrap, useSticker, useStickerBook } from '../../api/hooks'
+import { useBootstrap, useParentSession, useSticker, useStickerBook } from '../../api/hooks'
 import type { BookSticker } from '../../api/types'
 import { Artwork } from '../../artwork'
+import { ShareButton, longDate, pictureInputFromBookSticker } from '../../share'
 import { Button, Card, EmptyState, Sheet, Spinner } from '../../ui'
 
 function shiftDay(iso: string, delta: number): string {
@@ -18,17 +19,6 @@ function dateLabel(date: string, today: string | undefined): string {
     weekday: 'long',
     month: 'short',
     day: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
-function longDate(date: string): string {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
     timeZone: 'UTC',
   })
 }
@@ -57,11 +47,17 @@ function Tile({ icon, label, value, testId }: { icon: string; label: string; val
 function StickerSheetBody({ sticker }: { sticker: BookSticker }) {
   const used = sticker.status === 'USED'
   const detail = useSticker(used ? sticker.stickerId : null)
+  const bootstrap = useBootstrap()
+  // Cache-only read (enabled: false): no request. Data is present only while a parent session is open (FR-14.13).
+  const parentSession = useParentSession({ enabled: false })
+  const canShare = bootstrap.data?.childSharingEnabled === true || parentSession.data !== undefined
+  const pictureInput = useMemo(() => pictureInputFromBookSticker(sticker), [sticker])
   return (
-    <div className="flex flex-col items-center gap-3 text-center text-lg">
+    <div className="flex flex-col items-center gap-3 pb-6 text-center text-lg">
       <Artwork artKey={sticker.design.artworkKey} size={160} alt={sticker.design.name} />
       {sticker.routineName && <p>Earned for {sticker.routineName}</p>}
       <p>Earned on {longDate(sticker.chartDate)}</p>
+      {canShare && <ShareButton input={pictureInput} />}
       {sticker.status === 'PENDING' && <p className="font-bold">⏳ Waiting for a prize</p>}
       {used && detail.isPending && <Spinner />}
       {used && detail.data?.prize && (
