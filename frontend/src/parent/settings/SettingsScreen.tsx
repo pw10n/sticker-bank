@@ -97,6 +97,10 @@ function PreferencesCard({ settings }: { settings: Settings }) {
   const zones = useMemo(() => timeZoneOptions(settings.timeZone), [settings.timeZone])
   const minutes = settings.parentIdleTimeoutSeconds / 60
   const idleOptions = IDLE_OPTIONS.includes(minutes) ? IDLE_OPTIONS : [...IDLE_OPTIONS, minutes].sort((a, b) => a - b)
+  const [sharing, setSharing] = useState(settings.childSharingEnabled)
+  // The value the toggle started from. It is sent only when the parent changed it, so a save of
+  // the other fields never overwrites a change made on another device (TDD 7.14).
+  const [seed, setSeed] = useState(settings.childSharingEnabled)
   const form = useForm<{ timeZone: string; minutes: string }>({
     defaultValues: { timeZone: settings.timeZone, minutes: String(minutes) },
   })
@@ -109,9 +113,19 @@ function PreferencesCard({ settings }: { settings: Settings }) {
         onSubmit={(e) =>
           void form.handleSubmit((v) => {
             setSaved(false)
+            const changed = sharing !== seed
             update.mutate(
-              { timeZone: v.timeZone, parentIdleTimeoutSeconds: Number(v.minutes) * 60 },
-              { onSuccess: () => setSaved(true) },
+              {
+                timeZone: v.timeZone,
+                parentIdleTimeoutSeconds: Number(v.minutes) * 60,
+                ...(changed ? { childSharingEnabled: sharing } : {}),
+              },
+              {
+                onSuccess: () => {
+                  setSaved(true)
+                  if (changed) setSeed(sharing)
+                },
+              },
             )
           })(e)
         }
@@ -134,6 +148,15 @@ function PreferencesCard({ settings }: { settings: Settings }) {
             </option>
           ))}
         </Select>
+        <Toggle
+          label="Children can share stickers"
+          description="Shows a Share button on stickers in Child Mode. Parents can always share."
+          checked={sharing}
+          onChange={(v) => {
+            setSaved(false)
+            setSharing(v)
+          }}
+        />
         <div role="status" className="min-h-6 font-bold">
           {saved && 'Settings saved.'}
           {update.isError && 'Could not save. Please try again.'}

@@ -81,6 +81,8 @@ class ApiHeadersFilterTest {
             .andExpect(header().string("Referrer-Policy", "no-referrer"))
             .andExpect(header().exists("Content-Security-Policy"))
             .andExpect(header().exists("Permissions-Policy"))
+            .andExpect(header().string("Permissions-Policy", org.hamcrest.Matchers.containsString("web-share=(self)")))
+            .andExpect(header().string("Permissions-Policy", org.hamcrest.Matchers.containsString("camera=()")))
             .andExpect(header().doesNotExist("Strict-Transport-Security"))
     }
 

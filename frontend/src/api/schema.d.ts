@@ -772,6 +772,7 @@ export interface components {
         };
         BootstrapDto: {
             appVersion: string;
+            childSharingEnabled: boolean;
             children: components["schemas"]["ChildSummaryDto"][];
             /** Format: date-time */
             nextDayStartsAt: string;
@@ -1201,6 +1202,7 @@ export interface components {
             routine: components["schemas"]["RoutineDto"];
         };
         SettingsDto: {
+            childSharingEnabled: boolean;
             lastPinReset: components["schemas"]["PinResetDto"] | null;
             /** Format: int32 */
             parentIdleTimeoutSeconds: number;
@@ -1209,6 +1211,7 @@ export interface components {
             timeZone: string;
         };
         SettingsUpdateRequest: {
+            childSharingEnabled?: boolean | null;
             /** Format: int32 */
             parentIdleTimeoutSeconds: number;
             timeZone: string;

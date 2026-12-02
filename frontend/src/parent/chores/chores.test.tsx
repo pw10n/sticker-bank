@@ -3,13 +3,16 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DeviceSettingsProvider } from '../../app/deviceSettings'
 import { ModeProvider } from '../../app/mode'
 import { bootstrapFixture, mockBootstrap } from '../../app/testUtils'
 import type { ChartSticker, Chore, ChoreInput, ChorePage, ChoreSuggestion } from '../../api/types'
 import { server } from '../../mocks/server'
 import ChoresScreen from './ChoresScreen'
+
+const draw = vi.hoisted(() => vi.fn(() => Promise.resolve(new File([new Uint8Array([1])], 'x.png', { type: 'image/png' }))))
+vi.mock('../../share/draw', () => ({ drawStickerPicture: draw }))
 
 const TODAY = '2030-01-01'
 const JANE = { id: 1, name: 'Jane Doe', position: 0, avatarKey: 'avatar-fox', themeColor: '#FB8500' }
@@ -164,6 +167,40 @@ describe('Chores page lists', () => {
     expect(within(card).getByTestId('sticker-auto-finished')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: /Sweep/ })).toBeDisabled()
     expect(within(card).getByText(/already spent on a prize/)).toBeInTheDocument()
+  })
+})
+
+describe('Chores page share button', () => {
+  const SHARE = { name: /Share this sticker|Save a picture of this sticker/ }
+
+  it('is on a finished chore with a claimed sticker, with the chore and the day it was finished', async () => {
+    draw.mockClear()
+    mockApi({ closed: [finished()] })
+    setup()
+    const card = await screen.findByRole('listitem', { name: 'Tidy the shed' })
+    expect(within(card).getByRole('button', SHARE)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(draw).toHaveBeenCalledWith({
+        designName: 'Happy Frog',
+        artworkKey: 'sticker-frog',
+        earnedForName: 'Tidy the shed',
+        earnedForIconKey: 'broom',
+        chartDate: '2029-12-30',
+      }),
+    )
+  })
+
+  it('is not on an unclaimed sticker, a missed chore, or a to-do chore', async () => {
+    mockApi({
+      active: [chore()],
+      closed: [
+        finished({ sticker: sticker({ status: 'UNCLAIMED', design: null }) }),
+        chore({ choreId: 30, name: 'Old job', state: 'MISSED', closedOn: '2029-12-25', dueDate: '2029-12-25' }),
+      ],
+    })
+    setup()
+    await screen.findByRole('listitem', { name: 'Tidy the shed' })
+    expect(screen.queryByRole('button', SHARE)).not.toBeInTheDocument()
   })
 })
 

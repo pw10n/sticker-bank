@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test
 @IntegrationTest
 class MigrationFlowIT : FlowTestBase() {
     @Test
-    fun `flyway applied V1 to V7 on an empty MySQL`() {
+    fun `flyway applied V1 to V8 on an empty MySQL`() {
         val versions =
             jdbc.sql("SELECT version FROM flyway_schema_history WHERE success = TRUE AND version IS NOT NULL ORDER BY installed_rank")
                 .query(String::class.java).list()
-        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7")
+        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8")
     }
 
     @Test

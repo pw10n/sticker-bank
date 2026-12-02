@@ -25,6 +25,7 @@ export function bootstrapFixture(over: Partial<Bootstrap> = {}): Bootstrap {
     pendingPrizeRequestCount: 0,
     parentIdleTimeoutSeconds: 300,
     appVersion: 'dev',
+    childSharingEnabled: true,
     ...over,
   }
 }

@@ -1,5 +1,6 @@
 package com.stickerbank.family
 
+import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
@@ -20,6 +21,7 @@ data class BootstrapDto(
     val children: List<ChildSummaryDto>,
     val pendingPrizeRequestCount: Int,
     val parentIdleTimeoutSeconds: Int,
+    val childSharingEnabled: Boolean,
     val appVersion: String,
 )
 
@@ -36,6 +38,16 @@ data class ParentSessionDto(val idleTimeoutSeconds: Int, val idleExpiresAt: Inst
 
 data class PinResetDto(val resetAt: Instant, val adminName: String)
 
-data class SettingsDto(val timeZone: String, val parentIdleTimeoutSeconds: Int, val pinSetAt: Instant?, val lastPinReset: PinResetDto?)
+data class SettingsDto(
+    val timeZone: String,
+    val parentIdleTimeoutSeconds: Int,
+    val childSharingEnabled: Boolean,
+    val pinSetAt: Instant?,
+    val lastPinReset: PinResetDto?,
+)
 
-data class SettingsUpdateRequest(@field:NotBlank val timeZone: String, @field:Min(60) @field:Max(3600) val parentIdleTimeoutSeconds: Int)
+data class SettingsUpdateRequest(
+    @field:NotBlank val timeZone: String,
+    @field:Min(60) @field:Max(3600) val parentIdleTimeoutSeconds: Int,
+    @field:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) val childSharingEnabled: Boolean? = null,
+)

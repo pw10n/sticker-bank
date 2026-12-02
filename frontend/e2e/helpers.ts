@@ -78,3 +78,73 @@ export async function pressImDone(done: Locator): Promise<void> {
 export function pickChoices(page: Page): Locator {
   return page.getByRole('main').getByRole('button').filter({ hasNotText: 'Not now' })
 }
+
+/** Init script: `navigator.canShare` accepts files, and `navigator.share` records its argument on `window.__shared` and resolves. */
+export async function stubWebShare(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shared: unknown[]; __sharedFiles: File[] }
+    w.__shared = []
+    w.__sharedFiles = []
+    Object.defineProperty(navigator, 'canShare', {
+      configurable: true,
+      value: (data?: { files?: unknown[] }) => !!data?.files?.length,
+    })
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: (data: { files?: File[] }) => {
+        w.__shared.push({ keys: Object.keys(data), count: data.files?.length ?? 0 })
+        for (const f of data.files ?? []) w.__sharedFiles.push(f)
+        return Promise.resolve()
+      },
+    })
+  })
+}
+
+/** Init script: this browser cannot share files (no `navigator.canShare` / `navigator.share`), so the button saves. */
+export async function removeWebShare(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    for (const target of [Navigator.prototype, navigator] as object[]) {
+      for (const key of ['canShare', 'share']) {
+        try {
+          delete (target as Record<string, unknown>)[key]
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  })
+}
+
+/** Child Mode -> Sticker Book, then opens the first sticker. Returns the sticker sheet (a dialog) and the design name. */
+export async function openFirstBookSticker(page: Page): Promise<{ sheet: Locator; designName: string }> {
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Sticker Book/ }).click()
+  await expect(page.getByRole('heading', { name: 'My Sticker Book' })).toBeVisible()
+  const tile = page.getByTestId('book-sticker').first()
+  await expect(tile).toBeVisible()
+  const designName = (await tile.locator('span.text-lg.font-bold').first().innerText()).trim()
+  await tile.click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toBeVisible()
+  return { sheet, designName }
+}
+
+/** `sticker-<slug>.png` the way the app names the picture (TDD 9.10). */
+export function pictureName(designName: string): string {
+  const slug = designName
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/g, '')
+  return slug ? `sticker-${slug}.png` : 'sticker.png'
+}
+
+/** Width and height from the IHDR chunk of a PNG, or null when the bytes are not a PNG. */
+export function pngSize(bytes: Buffer): { width: number; height: number } | null {
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  if (bytes.length < 24 || !bytes.subarray(0, 8).equals(signature)) return null
+  if (bytes.subarray(12, 16).toString('latin1') !== 'IHDR') return null
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+}
