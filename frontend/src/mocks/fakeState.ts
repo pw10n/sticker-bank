@@ -578,6 +578,7 @@ export function getBootstrap(): Bootstrap {
     pendingPrizeRequestCount: state.prizeRequests.filter((r) => r.status === 'PENDING').length,
     parentIdleTimeoutSeconds: state.settings.idleTimeoutSeconds,
     appVersion: 'mock',
+    childSharingEnabled: true, // contract stub: task F2 stores and updates this
   }
 }
 
@@ -671,6 +672,7 @@ export function getSettings(): Settings {
     parentIdleTimeoutSeconds: state.settings.idleTimeoutSeconds,
     pinSetAt: state.settings.pinSetAt,
     lastPinReset: null,
+    childSharingEnabled: true, // contract stub: task F2 stores and updates this
   }
 }
 

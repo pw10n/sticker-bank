@@ -60,3 +60,6 @@ Thumbs.db
 *.rej
 *~
 *.swp
+
+# ── Device test evidence (sharing build plan) ──
+test-evidence/

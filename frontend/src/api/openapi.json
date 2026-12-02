@@ -129,6 +129,9 @@
           "appVersion" : {
             "type" : "string"
           },
+          "childSharingEnabled" : {
+            "type" : "boolean"
+          },
           "children" : {
             "items" : {
               "$ref" : "#/components/schemas/ChildSummaryDto"
@@ -162,7 +165,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "appVersion", "children", "nextDayStartsAt", "parentIdleTimeoutSeconds", "pendingPrizeRequestCount", "serverTime", "setupRequired", "timeZone", "today" ],
+        "required" : [ "appVersion", "childSharingEnabled", "children", "nextDayStartsAt", "parentIdleTimeoutSeconds", "pendingPrizeRequestCount", "serverTime", "setupRequired", "timeZone", "today" ],
         "type" : "object"
       },
       "CategoryDto" : {
@@ -1434,6 +1437,9 @@
       "SettingsDto" : {
         "additionalProperties" : false,
         "properties" : {
+          "childSharingEnabled" : {
+            "type" : "boolean"
+          },
           "lastPinReset" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/PinResetDto"
@@ -1453,12 +1459,15 @@
             "type" : "string"
           }
         },
-        "required" : [ "lastPinReset", "parentIdleTimeoutSeconds", "pinSetAt", "timeZone" ],
+        "required" : [ "childSharingEnabled", "lastPinReset", "parentIdleTimeoutSeconds", "pinSetAt", "timeZone" ],
         "type" : "object"
       },
       "SettingsUpdateRequest" : {
         "additionalProperties" : false,
         "properties" : {
+          "childSharingEnabled" : {
+            "type" : [ "boolean", "null" ]
+          },
           "parentIdleTimeoutSeconds" : {
             "format" : "int32",
             "maximum" : 3600,
