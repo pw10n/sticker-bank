@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Original Sticker Bank artwork: there is no gingerbread man emoji. Drawn to sit next to Fluent Emoji 3D. -->
+  <defs>
+    <linearGradient id="cookie" x1="60" y1="20" x2="190" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E9A05A"/><stop offset=".5" stop-color="#CF7C36"/><stop offset="1" stop-color="#B05E28"/></linearGradient>
+    <!-- Soft rounded edges: a dark inner shadow from the lower right and a light one from the upper left -->
+    <filter id="puff" x="0" y="0" width="256" height="256" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="b"/>
+      <feOffset in="b" dx="-6" dy="-7" result="bd"/>
+      <feComposite in="SourceAlpha" in2="bd" operator="out" result="darkEdge"/>
+      <feFlood flood-color="#7A2E1C" flood-opacity=".6"/>
+      <feComposite in2="darkEdge" operator="in" result="dark"/>
+      <feOffset in="b" dx="5" dy="6" result="bl"/>
+      <feComposite in="SourceAlpha" in2="bl" operator="out" result="lightEdge"/>
+      <feFlood flood-color="#FFD9A0" flood-opacity=".75"/>
+      <feComposite in2="lightEdge" operator="in" result="light"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge>
+    </filter>
+    <radialGradient id="red" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#FF7A90"/><stop offset=".45" stop-color="#F5224F"/><stop offset="1" stop-color="#B30B45"/></radialGradient>
+    <radialGradient id="green" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#B9F070"/><stop offset=".45" stop-color="#62C92B"/><stop offset="1" stop-color="#2F8F2B"/></radialGradient>
+    <radialGradient id="eye" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#7A4A5E"/><stop offset="1" stop-color="#33142A"/></radialGradient>
+  </defs>
+
+  <!-- Cookie -->
+  <g filter="url(#puff)" stroke="url(#cookie)" fill="url(#cookie)" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" stroke-width="43" d="M46 128 C80 138 176 138 210 128"/>
+    <path fill="none" stroke-width="47" d="M120 158 L89 221 M136 158 L167 221"/>
+    <path stroke-width="20" d="M104 116 H152 C156 140 160 160 158 184 L128 182 L98 184 C96 160 100 140 104 116 Z"/>
+    <circle cx="128" cy="62" r="52" stroke="none"/>
+  </g>
+
+  <!-- Icing -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#B98A86" stroke-opacity=".55" stroke-width="6.500" transform="translate(1 2)">
+      <path d="M50 113 q6 6 2 12 q-5 6 1 12 q4 4 1 8"/><path d="M206 113 q-6 6 -2 12 q5 6 -1 12 q-4 4 -1 8"/>
+      <path d="M75 205 q8 -2 11 4 q4 7 11 4 q7 -2 11 5"/><path d="M181 205 q-8 -2 -11 4 q-4 7 -11 4 q-7 -2 -11 5"/>
+    </g>
+    <g stroke="#FFF8FC" stroke-width="6.500">
+      <path d="M50 113 q6 6 2 12 q-5 6 1 12 q4 4 1 8"/><path d="M206 113 q-6 6 -2 12 q5 6 -1 12 q-4 4 -1 8"/>
+      <path d="M75 205 q8 -2 11 4 q4 7 11 4 q7 -2 11 5"/><path d="M181 205 q-8 -2 -11 4 q-4 7 -11 4 q-7 -2 -11 5"/>
+      <path d="M103 74 Q128 101 153 74"/>
+    </g>
+  </g>
+
+  <!-- Face -->
+  <circle cx="108" cy="53" r="8" fill="url(#eye)"/><circle cx="148" cy="53" r="8" fill="url(#eye)"/>
+  <circle cx="105.500" cy="50" r="2.500" fill="#FFFFFF"/><circle cx="145.500" cy="50" r="2.500" fill="#FFFFFF"/>
+  <circle cx="92" cy="71" r="8" fill="#FF6F7D" opacity=".5"/><circle cx="164" cy="71" r="8" fill="#FF6F7D" opacity=".5"/>
+
+  <!-- Bow tie and gumdrop buttons -->
+  <path d="M128 116 L106 105 Q100 116 106 128 Z M128 116 L150 105 Q156 116 150 128 Z" fill="url(#red)" stroke="url(#red)" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="128" cy="116" r="7.500" fill="url(#red)"/>
+  <circle cx="128" cy="145" r="8.500" fill="url(#green)"/><circle cx="128" cy="170" r="8.500" fill="url(#green)"/>
+</svg>

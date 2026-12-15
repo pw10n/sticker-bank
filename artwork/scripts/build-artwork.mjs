@@ -40,6 +40,24 @@ function resolveSource(emoji) {
   return null
 }
 
+// Our own drawings, for subjects that have no emoji. The entry's emoji is then only the no-image fallback.
+const CUSTOM_PREFIX = 'artwork/custom/'
+function resolveImage(entry) {
+  if (entry.source?.startsWith(CUSTOM_PREFIX)) {
+    const file = path.join(artworkDir, 'custom', entry.source.slice(CUSTOM_PREFIX.length))
+    // A custom source never falls back to its emoji's image: that would be the wrong picture.
+    if (!fs.existsSync(file)) throw new Error(`${entry.key}: ${entry.source} does not exist`)
+    return { file, source: entry.source, options: { density: 288 } }
+  }
+  const name = resolveSource(entry.emoji)
+  if (!name) return null
+  return {
+    file: path.join(assetsDir, `${name}.webp`),
+    source: `node_modules/@lobehub/fluent-emoji-3d/assets/${name}.webp`,
+    options: {},
+  }
+}
+
 const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'))
 let converted = 0
 let totalBytes = 0
@@ -47,15 +65,15 @@ const missing = []
 const keep = new Set()
 
 for (const entry of catalog) {
-  const name = resolveSource(entry.emoji)
-  if (!name) {
+  const image = resolveImage(entry)
+  if (!image) {
     entry.source = null
     missing.push(entry.key)
     continue
   }
-  entry.source = `node_modules/@lobehub/fluent-emoji-3d/assets/${name}.webp`
+  entry.source = image.source
   const out = path.join(outDir, `${entry.key}.webp`)
-  await sharp(path.join(assetsDir, `${name}.webp`))
+  await sharp(image.file, image.options)
     .resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .webp({ quality: 82 })
     .toFile(out)

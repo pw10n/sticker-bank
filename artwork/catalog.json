@@ -694,6 +694,35 @@
     "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f34e.webp"
   },
   {
+    "key": "grapes",
+    "name": "Grapes",
+    "emoji": "🍇",
+    "tags": [
+      "fruit",
+      "snack"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Food",
+    "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f347.webp"
+  },
+  {
+    "key": "gumball-machine",
+    "name": "Gumball Machine",
+    "emoji": "🍬",
+    "tags": [
+      "candy",
+      "bubble gum",
+      "treat"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Food",
+    "source": "artwork/custom/gumball-machine.svg"
+  },
+  {
     "key": "bowl-with-spoon",
     "name": "Bowl with Spoon",
     "emoji": "🥣",
@@ -1186,6 +1215,38 @@
     ],
     "category": "Holidays",
     "source": "node_modules/@lobehub/fluent-emoji-3d/assets/1f386.webp"
+  },
+  {
+    "key": "candy-cane",
+    "name": "Candy Cane",
+    "emoji": "🍭",
+    "tags": [
+      "christmas",
+      "holiday",
+      "peppermint",
+      "treat"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "artwork/custom/candy-cane.svg"
+  },
+  {
+    "key": "gingerbread-man",
+    "name": "Gingerbread Man",
+    "emoji": "🍪",
+    "tags": [
+      "christmas",
+      "holiday",
+      "cookie",
+      "treat"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "source": "artwork/custom/gingerbread-man.svg"
   },
   {
     "key": "toothbrush",
