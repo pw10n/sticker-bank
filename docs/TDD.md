@@ -4,10 +4,10 @@
 |---|---|
 | **Product** | Sticker Bank: a sticker / reward chart for young children |
 | **Document** | Technical Design Document |
-| **Version** | 0.11 |
+| **Version** | 0.12 |
 | **Status** | Draft |
-| **Date** | 2026-12-01 |
-| **Implements** | [Functional Design Document v1.7](FDD.md) |
+| **Date** | 2026-12-14 |
+| **Implements** | [Functional Design Document v1.8](FDD.md) |
 
 > **Scope note:** This document covers **how** Sticker Bank is built: architecture, data storage, APIs, frontend, security, and deployment. **What** the app does is defined in the FDD. Requirement IDs (FR-x.y, BR-x, A-x, D-x) refer to it. Where the FDD is silent and a technical choice fills the gap, the choice is listed in §16.
 
@@ -26,6 +26,7 @@
 | 0.9 | 2026-11-26 | Chores from FDD v1.5 (§6.13). New `chore` and `chore_task` tables and a `chore/` package, not a one-off routine (TD-21). A chore has 1 to 6 tasks. Its state is derived, not stored (TD-22): each task's check is `chore_task.checked_at`, and a finished chore is one with a live sticker. A chore's sticker is a `sticker` row with `source = CHORE` and a `chore_id`, protected by a new live-only unique key, and the earn step now takes its source as a parameter (§6.9, §7.5). Check, finish and revoke endpoints mirror the task ones but carry no date (§7.13). Day settlement also finishes a chore whose tasks are all checked when its due date ends (TD-23, §7.12). `V6` migration, `CHORE_NOT_READY`, `CHORE_MISSED`, `CHORE_LOCKED`, `CHORE_LIMIT_REACHED`, chore cards after the routines on the Daily Chart with a new-chore toast, a family-wide Chores page in Parent Mode, assigning a chore as done already (which delivers FR-7.12), a chore icon pack (§9.7), I-27 to I-39, and milestone M7. |
 | 0.10 | 2026-11-28 | Holidays sticker pack from FDD v1.6 (FR-10.11). Twelve more Fluent Emoji images in the catalog with the `sticker` use (§9.7), and a `V7` seed migration that adds a **Holidays** category with twelve designs (§7.10, §10.4). No table, endpoint, or frontend code change. |
 | 0.11 | 2026-12-01 | Sharing a sticker from FDD v1.7 (§6.14). The sticker picture is drawn **in the browser** on a canvas, from artwork and Sticker Book data the PWA already holds, and handed to the Web Share API as one PNG file, with a download as the fallback (TD-24, TD-25, §9.10). The server only stores the family's sharing switch: `V8` adds `family_settings.child_sharing_enabled`, which travels in `bootstrap` and in the parent settings (TD-26, §6.10, §7.14). No share endpoint and no share log (BR-29). `Permissions-Policy` names `web-share=(self)`. New frontend `share/` module, I-40 to I-49, OQ-8, milestone M8. |
+| 0.12 | 2026-12-14 | Grapes, Gumball Machine, Candy Cane, and Gingerbread Man stickers from FDD v1.8 (FR-10.12). A `V9` seed migration adds the first two to the Food pack and the other two to Holidays (§7.10, §10.4). Only grapes have an emoji, so the artwork pipeline now also accepts our own SVG drawings from `artwork/custom/` (§9.7). No table, endpoint, or frontend code change. |
 
 ---
 
@@ -170,7 +171,7 @@ sticker-bank/
 │   │   │   └── prize/       Prize Requests
 │   │   └── resources/
 │   │       ├── application.yaml
-│   │       └── db/migration/  V1__schema.sql … V8__sticker_sharing.sql
+│   │       └── db/migration/  V1__schema.sql … V9__more_stickers.sql
 │   └── src/test/kotlin/com/stickerbank/
 │       ├── dev/             TestStickerBankApplication, MySqlContainerConfig, DemoDataSeeder (§12.5)
 │       └── …                unit and integration tests
@@ -881,6 +882,7 @@ Each day also has a `chores` list, with the same selection and states as the cha
 
 - **Starter set:** Flyway `V2` seeds 24 designs across Animals, Space, Food, and Vehicles (FR-10.2). Because seeding is a migration, it runs once. Deleting starter stickers doesn't bring them back.
 - **Holidays pack** (FR-10.11): Flyway `V7` adds a **Holidays** category, enabled and placed after the existing ones, with 12 active designs. It is a seed like `V2`, so it also runs once: a family that turns the pack off, or retires or deletes its stickers, keeps that choice. Category names are unique, so the category is added with `INSERT IGNORE`. If the family already made a pack called Holidays, the designs join it and it keeps its on/off setting. The designs are plain inserts, so a sticker the parent already made from the same artwork stays, next to the new one.
+- **More stickers** (FR-10.12): Flyway `V9` adds four active designs: Grapes and Gumball Machine to the **Food** category, and Candy Cane and Gingerbread Man to **Holidays**. It is a seed that runs once, like `V2` and `V7`. Each category is looked up by name and keeps its on/off setting. If it no longer exists under that name, `category_id` is null and the design has no pack.
 - **Add and edit** (FR-10.3, FR-10.4): a name (1–40 chars) and an artwork key from the catalog. Edits change the row every Sticker Book entry points to, so they show up everywhere.
 - **Retire and reactivate** (FR-10.5): changes `status`.
 - **Delete** (FR-10.6, BR-15): only allowed when no `sticker` and no `sticker_pick_choice` row, open or kept, uses the design (I-4, I-16). The foreign keys are `RESTRICT`, and the API answers `409 DESIGN_IN_USE` with "Retire it instead".
@@ -1449,6 +1451,7 @@ The `/parent/*` routes sit behind a guard that calls `GET /api/parent/session` a
 - The pickers (task icon, routine icon, avatar, sticker art) are searchable grids filtered by `uses`.
 - **Chore pack** (FR-13.12): twelve more images for household jobs, each with the `task` and `routine` uses, so it can be picked for a chore, for a task, and for a routine: `fork-and-knife-with-plate`, `wastebasket`, `dog`, `cat`, `fish`, `seedling`, `fallen-leaf`, `bucket`, `shopping-cart`, `package`, `books`, and `mailbox`. All twelve are in the Fluent Emoji 3D set the catalog already draws from, so they need only catalog entries and a run of `npm run artwork`. They are not stickers, so the Sticker Library and `V2` are untouched.
 - **Holidays pack** (FR-10.11): twelve more images with the `sticker` use and the `Holidays` category, one per design: `christmas-tree`, `santa-claus`, `snowman`, `snowflake`, `deer`, `bell`, `ice-skate`, `candy`, `sled`, `gloves`, `menorah`, and `fireworks`. Like every image with the `sticker` use, they are also in the sticker art picker (FR-10.3).
+- **Custom drawings** (FR-10.12): a subject with no emoji is drawn by us as a square SVG in `artwork/custom/`, in the soft-shaded look of the Fluent set, and its catalog entry's `source` names that file. `npm run artwork` converts it like any other image, and stops if the file is missing. The entry's `emoji` is then only the glyph shown when there is no image. There are three: `gumball-machine` (glyph 🍬), `candy-cane` (glyph 🍭), and `gingerbread-man` (glyph 🍪). `grapes` is an ordinary Fluent Emoji image.
 - **License:** Fluent Emoji is MIT-licensed. The license text ships at `/licenses/` and is linked from Parent → Settings.
 
 ### 9.8 Device Support
@@ -1588,7 +1591,7 @@ Supplied through the environment: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_US
 
 ### 10.4 Migrations
 
-- `V1__schema.sql` creates the tables and the single settings row. `V2__seed_sticker_library.sql` adds the categories, 24 designs, and the fallback design. `V3__reset_pin_procedure.sql` creates the procedure, using Flyway's MySQL `DELIMITER` support. `V4__sticker_revocation.sql` (§6.7) and `V5__routine_finish.sql` (§6.8) are the additive migrations for FDD v1.1 and v1.2, and `V6__chores.sql` (§6.9) is the one for FDD v1.5. `V7__holiday_sticker_pack.sql` only inserts rows: the Holidays category and its 12 designs (§7.10). `V8__sticker_sharing.sql` (§6.10) adds the sharing switch to `family_settings`.
+- `V1__schema.sql` creates the tables and the single settings row. `V2__seed_sticker_library.sql` adds the categories, 24 designs, and the fallback design. `V3__reset_pin_procedure.sql` creates the procedure, using Flyway's MySQL `DELIMITER` support. `V4__sticker_revocation.sql` (§6.7) and `V5__routine_finish.sql` (§6.8) are the additive migrations for FDD v1.1 and v1.2, and `V6__chores.sql` (§6.9) is the one for FDD v1.5. `V7__holiday_sticker_pack.sql` only inserts rows: the Holidays category and its 12 designs (§7.10). `V8__sticker_sharing.sql` (§6.10) adds the sharing switch to `family_settings`. `V9__more_stickers.sql` only inserts rows: two more Food designs and two more Holidays designs (§7.10).
 - Migrations run at startup. Flyway's lock serializes pods that start at the same time.
 - **Expand/contract:** a release may only add things (nullable or defaulted columns, new tables). Removals ship one release later. During a rolling update, the old pod keeps working against the new schema.
 

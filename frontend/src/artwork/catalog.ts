@@ -707,6 +707,35 @@ export const ARTWORK_LIST: readonly ArtworkEntry[] = [
     "file": "/artwork/red-apple.webp"
   },
   {
+    "key": "grapes",
+    "name": "Grapes",
+    "emoji": "🍇",
+    "tags": [
+      "fruit",
+      "snack"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Food",
+    "file": "/artwork/grapes.webp"
+  },
+  {
+    "key": "gumball-machine",
+    "name": "Gumball Machine",
+    "emoji": "🍬",
+    "tags": [
+      "candy",
+      "bubble gum",
+      "treat"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Food",
+    "file": "/artwork/gumball-machine.webp"
+  },
+  {
     "key": "bowl-with-spoon",
     "name": "Bowl with Spoon",
     "emoji": "🥣",
@@ -1199,6 +1228,38 @@ export const ARTWORK_LIST: readonly ArtworkEntry[] = [
     ],
     "category": "Holidays",
     "file": "/artwork/fireworks.webp"
+  },
+  {
+    "key": "candy-cane",
+    "name": "Candy Cane",
+    "emoji": "🍭",
+    "tags": [
+      "christmas",
+      "holiday",
+      "peppermint",
+      "treat"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/candy-cane.webp"
+  },
+  {
+    "key": "gingerbread-man",
+    "name": "Gingerbread Man",
+    "emoji": "🍪",
+    "tags": [
+      "christmas",
+      "holiday",
+      "cookie",
+      "treat"
+    ],
+    "uses": [
+      "sticker"
+    ],
+    "category": "Holidays",
+    "file": "/artwork/gingerbread-man.webp"
   },
   {
     "key": "toothbrush",

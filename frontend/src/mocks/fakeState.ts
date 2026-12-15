@@ -244,7 +244,7 @@ const LOCKOUT_MS = 60_000
 const ABSOLUTE_SESSION_MS = 12 * 60 * 60 * 1000
 const ALL_DAYS: Weekday[] = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 
-/** Mirrors V2__seed_sticker_library.sql and V7__holiday_sticker_pack.sql. */
+/** Mirrors V2__seed_sticker_library.sql, V7__holiday_sticker_pack.sql and V9__more_stickers.sql. */
 const SEED_CATEGORIES: [string, [string, string][]][] = [
   [
     'Animals',
@@ -277,6 +277,8 @@ const SEED_CATEGORIES: [string, [string, string][]][] = [
       ['Strawberry', 'strawberry'],
       ['Doughnut', 'doughnut'],
       ['Watermelon', 'watermelon'],
+      ['Grapes', 'grapes'],
+      ['Gumball Machine', 'gumball-machine'],
     ],
   ],
   [
@@ -305,6 +307,8 @@ const SEED_CATEGORIES: [string, [string, string][]][] = [
       ['Mittens', 'gloves'],
       ['Menorah', 'menorah'],
       ['Fireworks', 'fireworks'],
+      ['Candy Cane', 'candy-cane'],
+      ['Gingerbread Man', 'gingerbread-man'],
     ],
   ],
 ]

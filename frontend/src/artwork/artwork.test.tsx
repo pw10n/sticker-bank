@@ -5,7 +5,7 @@ import { Artwork } from './Artwork'
 import { ArtworkPicker } from './ArtworkPicker'
 import { ARTWORK, ARTWORK_LIST, artworkForUse } from './catalog'
 
-const SEED_KEYS = ['whale','lion','panda','unicorn','t-rex','octopus','rocket','ringed-planet','shooting-star','alien','crescent-moon','flying-saucer','taco','pizza','ice-cream','strawberry','doughnut','watermelon','racing-car','fire-engine','helicopter','sailboat','tractor','locomotive','glowing-star']
+const SEED_KEYS = ['whale','lion','panda','unicorn','t-rex','octopus','rocket','ringed-planet','shooting-star','alien','crescent-moon','flying-saucer','taco','pizza','ice-cream','strawberry','doughnut','watermelon','grapes','gumball-machine','candy-cane','gingerbread-man','racing-car','fire-engine','helicopter','sailboat','tractor','locomotive','glowing-star']
 
 const CHORE_KEYS = ['fork-and-knife-with-plate','wastebasket','dog','cat','fish','seedling','fallen-leaf','bucket','shopping-cart','package','books','mailbox']
 

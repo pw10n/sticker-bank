@@ -17,6 +17,7 @@ class DbCleaner(private val jdbc: JdbcClient, private val dataSource: DataSource
         ResourceDatabasePopulator(
             ClassPathResource("db/migration/V2__seed_sticker_library.sql"),
             ClassPathResource("db/migration/V7__holiday_sticker_pack.sql"),
+            ClassPathResource("db/migration/V9__more_stickers.sql"),
         ).execute(dataSource)
         jdbc.sql(
             """
